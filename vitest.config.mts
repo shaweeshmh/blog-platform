@@ -1,5 +1,10 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
+
+// Integration tests get their own database so they never touch development
+// data. CI points this at its own Postgres service.
+process.env.TEST_DATABASE_URL ??=
+  "postgresql://blog:blog@localhost:5432/blog_test";
 
 export default defineConfig({
   resolve: {
@@ -12,11 +17,10 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "node",
     restoreMocks: true,
     coverage: {
       provider: "v8",
-      include: ["src/server/**", "src/lib/**"],
+      include: ["src/server/**", "src/lib/**", "src/app/api/**"],
       exclude: ["**/*.test.ts"],
       reporter: ["text", "lcov"],
       thresholds: {
@@ -26,5 +30,29 @@ export default defineConfig({
         statements: 80,
       },
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["src/**/*.test.ts"],
+          exclude: [...configDefaults.exclude, "**/*.integration.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          environment: "node",
+          include: ["src/**/*.integration.test.ts"],
+          globalSetup: ["./test/global-setup.ts"],
+          setupFiles: ["./test/reset-database.ts"],
+          env: { DATABASE_URL: process.env.TEST_DATABASE_URL },
+          // Tests share one database, so files run one at a time.
+          fileParallelism: false,
+        },
+      },
+    ],
   },
 });
