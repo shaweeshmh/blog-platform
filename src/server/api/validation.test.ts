@@ -46,6 +46,41 @@ describe("parseBody", () => {
     expect(body).not.toHaveProperty("authorId");
   });
 
+  it.each([
+    ["no content type", {}],
+    [
+      "a form submission",
+      { "content-type": "application/x-www-form-urlencoded" },
+    ],
+    ["plain text", { "content-type": "text/plain" }],
+  ])("rejects a body sent as %s with a 415", async (_case, headers) => {
+    const request = new Request("http://localhost/api/test", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ title: "Hi", content: "There" }),
+    });
+
+    const error = await rejectionOf(parseBody(request, postSchema));
+
+    expect(error).toMatchObject({
+      status: 415,
+      code: "UNSUPPORTED_MEDIA_TYPE",
+    });
+  });
+
+  it("accepts JSON with a charset", async () => {
+    const request = new Request("http://localhost/api/test", {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ title: "Hi", content: "There" }),
+    });
+
+    await expect(parseBody(request, postSchema)).resolves.toEqual({
+      title: "Hi",
+      content: "There",
+    });
+  });
+
   it("rejects malformed JSON", async () => {
     const error = await rejectionOf(
       parseBody(jsonRequest("{not json"), postSchema),

@@ -1,10 +1,21 @@
 import { z } from "zod";
-import { ValidationError } from "./errors";
+import { ApiError, ValidationError } from "./errors";
 
 export async function parseBody<T extends z.ZodType>(
   request: Request,
   schema: T,
 ): Promise<z.output<T>> {
+  // HTML forms on other sites can't send JSON, and a cross-site fetch that
+  // tries is stopped by CORS. Requiring it backs up the SameSite cookie.
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("application/json")) {
+    throw new ApiError(
+      415,
+      "UNSUPPORTED_MEDIA_TYPE",
+      "Request body must be JSON",
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

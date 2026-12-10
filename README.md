@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: the project setup, database and API foundation are in place. Auth and posts are next.
+Work in progress: setup, database, API foundation and authentication are in place. Posts are next.
 
 ## Stack
 
@@ -26,6 +26,39 @@ npm run dev
 
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
 
+## API
+
+All endpoints accept and return JSON. Errors use one shape:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "...",
+    "fields": { "email": ["..."] }
+  }
+}
+```
+
+| Method | Path                 | Auth | Description                                                |
+| ------ | -------------------- | ---- | ---------------------------------------------------------- |
+| POST   | `/api/auth/register` | -    | Create an account and sign in. `{ name, email, password }` |
+| POST   | `/api/auth/login`    | -    | Sign in. `{ email, password }`                             |
+| POST   | `/api/auth/logout`   | -    | End the current session                                    |
+| GET    | `/api/auth/me`       | -    | The signed-in user, or `{ "user": null }`                  |
+| GET    | `/api/health`        | -    | `200` when the database is reachable, `503` when it isn't  |
+
+Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
+
+## Tests
+
+```bash
+npm test             # everything; needs the Docker database running
+npm run test:unit    # only the tests that don't touch the database
+```
+
+Database tests run against a separate `blog_test` database, which is created and migrated automatically and emptied before each test. Set `TEST_DATABASE_URL` to use a different one; its name must end in `_test`.
+
 ## Scripts
 
 | Script                            | Description                                                       |
@@ -35,7 +68,7 @@ The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "o
 | `npm run lint`                    | ESLint                                                            |
 | `npm run format` / `format:check` | Prettier                                                          |
 | `npm run typecheck`               | Generate route types and run `tsc`                                |
-| `npm test`                        | Unit tests (`test:watch` and `test:coverage` are also available)  |
+| `npm test`                        | All tests (`test:unit`, `test:watch` and `test:coverage` too)     |
 | `npm run db:migrate`              | Apply migrations, or create a new one after changing the schema   |
 | `npm run db:generate`             | Regenerate the Prisma client (also runs automatically on install) |
 | `npm run db:studio`               | Browse and edit the database in Prisma Studio                     |
@@ -45,6 +78,8 @@ The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "o
 ```
 prisma/           schema and migrations
 src/app/          pages and API route handlers
-src/server/       server-only code: database client, API error handling and validation
+src/lib/          code shared by the browser and the server, such as validation schemas
+src/server/       server-only code: database client, auth, API error handling and validation
 src/generated/    Prisma client, generated on install and not committed
+test/             test setup and helpers
 ```
