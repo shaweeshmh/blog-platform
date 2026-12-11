@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: accounts, and reading, writing, editing and deleting posts all work. Deployment is next.
+Work in progress: accounts, posts (reading, writing, editing, deleting) and likes all work. Deployment is next.
 
 ## Stack
 
@@ -25,24 +25,28 @@ npm run db:migrate
 npm run dev
 ```
 
+After pulling a change that adds a migration, run `npm run db:migrate` again and restart `npm run dev`. The dev server keeps one database client for as long as it runs, so it only sees new tables after a restart.
+
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
 
 `npm run build` also needs the database running, because the post list is prerendered at build time.
 
 ## Pages
 
-| Path                 | Description                                                  |
-| -------------------- | ------------------------------------------------------------ |
-| `/`                  | Latest posts, 10 at a time, with "Load more"                 |
-| `/posts/[slug]`      | A single post. Its author also sees Edit and Delete          |
-| `/posts/new`         | Write a post. Signed-out visitors are sent to log in first   |
-| `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page |
-| `/register`          | Create an account                                            |
-| `/login`             | Log in. `?next=/some/path` returns there afterwards          |
+| Path                 | Description                                                       |
+| -------------------- | ----------------------------------------------------------------- |
+| `/`                  | Latest posts, 10 at a time, with "Load more"                      |
+| `/posts/[slug]`      | A single post and its likes. Its author also sees Edit and Delete |
+| `/posts/new`         | Write a post. Signed-out visitors are sent to log in first        |
+| `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page      |
+| `/register`          | Create an account                                                 |
+| `/login`             | Log in. `?next=/some/path` returns there afterwards               |
 
 Posts are plain text: a blank line starts a new paragraph. The editor checks the same rules as the API before sending, sends only the fields that changed when editing, and asks before the tab is closed with unsaved text. Deleting asks for confirmation first.
 
 Hiding Edit and Delete from other users is only for the interface. The API checks the author on every change, so a request made outside the app gets a `404` too.
+
+Signed-in users can like a post once and take the like back. The heart changes as soon as it's clicked, before the server answers, and changes back with a message if saving fails. Visitors who aren't signed in see the count and a link to log in. The count is loaded in the browser rather than being part of the cached page, so likes never clear the page cache, and the page stays the same for everyone.
 
 ### Caching
 
@@ -69,22 +73,27 @@ All endpoints accept and return JSON. Errors use one shape:
 }
 ```
 
-| Method | Path                 | Auth   | Description                                                                      |
-| ------ | -------------------- | ------ | -------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register` | -      | Create an account and sign in. `{ name, email, password }`                       |
-| POST   | `/api/auth/login`    | -      | Sign in. `{ email, password }`                                                   |
-| POST   | `/api/auth/logout`   | -      | End the current session                                                          |
-| GET    | `/api/auth/me`       | -      | The signed-in user, or `{ "user": null }`                                        |
-| GET    | `/api/posts`         | -      | Newest posts first, with an excerpt. `?limit=` (1-50, default 10) and `?cursor=` |
-| POST   | `/api/posts`         | Yes    | Create a post. `{ title, content }`                                              |
-| GET    | `/api/posts/:id`     | -      | One post with its full content                                                   |
-| PATCH  | `/api/posts/:id`     | Author | Edit a post. `{ title?, content? }`                                              |
-| DELETE | `/api/posts/:id`     | Author | Delete a post                                                                    |
-| GET    | `/api/health`        | -      | `200` when the database is reachable, `503` when it isn't                        |
+| Method | Path                  | Auth   | Description                                                                      |
+| ------ | --------------------- | ------ | -------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register`  | -      | Create an account and sign in. `{ name, email, password }`                       |
+| POST   | `/api/auth/login`     | -      | Sign in. `{ email, password }`                                                   |
+| POST   | `/api/auth/logout`    | -      | End the current session                                                          |
+| GET    | `/api/auth/me`        | -      | The signed-in user, or `{ "user": null }`                                        |
+| GET    | `/api/posts`          | -      | Newest posts first, with an excerpt. `?limit=` (1-50, default 10) and `?cursor=` |
+| POST   | `/api/posts`          | Yes    | Create a post. `{ title, content }`                                              |
+| GET    | `/api/posts/:id`      | -      | One post with its full content                                                   |
+| PATCH  | `/api/posts/:id`      | Author | Edit a post. `{ title?, content? }`                                              |
+| DELETE | `/api/posts/:id`      | Author | Delete a post                                                                    |
+| GET    | `/api/posts/:id/like` | -      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in         |
+| PUT    | `/api/posts/:id/like` | Yes    | Like a post. Returns the new `{ count, liked }`                                  |
+| DELETE | `/api/posts/:id/like` | Yes    | Take the like back. Returns the new `{ count, liked }`                           |
+| GET    | `/api/health`         | -      | `200` when the database is reachable, `503` when it isn't                        |
 
 Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
 
 The post list is paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
+
+Liking and unliking are idempotent: sending either twice has the same effect as sending it once. The database allows one like per user per post (the primary key is the pair), so two likes sent at the same moment still count once.
 
 ## Tests
 
