@@ -12,6 +12,7 @@ export { getLatestPosts, getPublishedPost } from "./cache";
 export {
   createPost,
   deletePost,
+  findPostBySlug,
   getPost,
   listPosts,
   updatePost,

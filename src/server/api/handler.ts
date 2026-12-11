@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { ApiError, ConflictError, NotFoundError } from "./errors";
@@ -19,6 +20,10 @@ export function withErrorHandling<Context>(
     try {
       return await handler(request, context);
     } catch (error) {
+      // Next stops work by throwing its own errors, for example when a build
+      // finds that a route reads cookies and can't be prerendered. Those
+      // aren't failures, so they go back to Next instead of becoming a 500.
+      unstable_rethrow(error);
       return errorResponse(error);
     }
   };

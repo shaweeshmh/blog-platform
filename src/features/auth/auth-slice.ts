@@ -1,7 +1,7 @@
-import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
+import { createSlice, isAnyOf } from "@reduxjs/toolkit";
 import { apiRequest } from "@/lib/api-client";
 import type { LoginInput, RegisterInput } from "@/lib/schemas/auth";
-import type { RootState } from "@/store/store";
+import { createAppAsyncThunk } from "@/store/create-app-async-thunk";
 
 export type User = {
   id: string;
@@ -19,8 +19,6 @@ type AuthState = {
 };
 
 const initialState: AuthState = { user: null, session: "idle" };
-
-const createAppAsyncThunk = createAsyncThunk.withTypes<{ state: RootState }>();
 
 export const fetchCurrentUser = createAppAsyncThunk(
   "auth/fetchCurrentUser",

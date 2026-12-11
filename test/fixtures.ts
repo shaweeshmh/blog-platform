@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 import type { User } from "@/features/auth/auth-slice";
+import type { Post } from "@/features/posts/types";
+import { toPostSummary } from "@/lib/post-summary";
 
 export const alice: User = {
   id: "user_1",
@@ -24,4 +26,24 @@ export function mockFetch(...responses: Array<Response | Error>) {
     else fetchMock.mockResolvedValueOnce(response);
   }
   return fetchMock;
+}
+
+/** A post by Alice. Post 1 is the newest, and each higher number is a minute older. */
+export function makePost(n: number, overrides: Partial<Post> = {}): Post {
+  const date = new Date(Date.UTC(2026, 11, 11, 10) - n * 60_000).toISOString();
+  return {
+    id: `post_${n}`,
+    title: `Post ${n}`,
+    slug: `post-${n}-1a2b3c4d`,
+    content: `Content of post ${n}`,
+    createdAt: date,
+    updatedAt: date,
+    author: { id: alice.id, name: alice.name },
+    ...overrides,
+  };
+}
+
+/** The same post as the list shows it. */
+export function makeSummary(n: number) {
+  return toPostSummary(makePost(n));
 }

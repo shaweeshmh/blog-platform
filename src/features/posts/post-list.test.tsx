@@ -1,25 +1,15 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { Provider } from "react-redux";
 import { describe, expect, it } from "vitest";
-import { apiError, mockFetch } from "@test/fixtures";
+import { apiError, makeSummary, mockFetch } from "@test/fixtures";
+import { renderWithStore } from "@test/render";
 import { PostList } from "./post-list";
 import type { PostSummary } from "./types";
 
-function makePost(n: number): PostSummary {
-  return {
-    id: `post_${n}`,
-    title: `Post ${n}`,
-    slug: `post-${n}-1a2b3c4d`,
-    excerpt: `Excerpt ${n}`,
-    createdAt: "2026-12-11T10:00:00.000Z",
-    author: { id: "user_1", name: "Alice" },
-  };
-}
-
 function renderList(posts: PostSummary[], cursor: string | null) {
-  const user = userEvent.setup();
-  render(<PostList initialPosts={posts} initialCursor={cursor} />);
-  return { user };
+  return renderWithStore(
+    <PostList initialPosts={posts} initialCursor={cursor} />,
+  );
 }
 
 const loadMoreButton = () =>
@@ -27,7 +17,7 @@ const loadMoreButton = () =>
 
 describe("PostList", () => {
   it("links each post to its page", () => {
-    renderList([makePost(1)], null);
+    renderList([makeSummary(1)], null);
 
     expect(screen.getByRole("link", { name: "Post 1" })).toHaveAttribute(
       "href",
@@ -45,9 +35,9 @@ describe("PostList", () => {
 
   it("loads the next page and hides the button after the last one", async () => {
     const fetchMock = mockFetch(
-      Response.json({ posts: [makePost(2)], nextCursor: null }),
+      Response.json({ posts: [makeSummary(2)], nextCursor: null }),
     );
-    const { user } = renderList([makePost(1)], "post_1");
+    const { user } = renderList([makeSummary(1)], "post_1");
 
     await user.click(loadMoreButton()!);
 
@@ -63,9 +53,12 @@ describe("PostList", () => {
 
   it("doesn't show a post twice if a page repeats it", async () => {
     mockFetch(
-      Response.json({ posts: [makePost(1), makePost(2)], nextCursor: null }),
+      Response.json({
+        posts: [makeSummary(1), makeSummary(2)],
+        nextCursor: null,
+      }),
     );
-    const { user } = renderList([makePost(1)], "post_1");
+    const { user } = renderList([makeSummary(1)], "post_1");
 
     await user.click(loadMoreButton()!);
 
@@ -76,9 +69,9 @@ describe("PostList", () => {
   it("shows the error and lets the reader try again", async () => {
     mockFetch(
       apiError(500, "INTERNAL_ERROR", "Something went wrong"),
-      Response.json({ posts: [makePost(2)], nextCursor: null }),
+      Response.json({ posts: [makeSummary(2)], nextCursor: null }),
     );
-    const { user } = renderList([makePost(1)], "post_1");
+    const { user } = renderList([makeSummary(1)], "post_1");
 
     await user.click(loadMoreButton()!);
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -90,5 +83,22 @@ describe("PostList", () => {
       await screen.findByRole("link", { name: "Post 2" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("still shows the loaded pages after going to a post and back", async () => {
+    mockFetch(Response.json({ posts: [makeSummary(2)], nextCursor: null }));
+    const { user, store, unmount } = renderList([makeSummary(1)], "post_1");
+    await user.click(loadMoreButton()!);
+    await screen.findByRole("link", { name: "Post 2" });
+
+    unmount();
+    render(
+      <Provider store={store}>
+        <PostList initialPosts={[makeSummary(1)]} initialCursor="post_1" />
+      </Provider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Post 2" })).toBeInTheDocument();
+    expect(loadMoreButton()).not.toBeInTheDocument();
   });
 });

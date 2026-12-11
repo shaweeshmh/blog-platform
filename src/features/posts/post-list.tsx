@@ -1,12 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { buttonClasses } from "@/components/button";
 import { FormAlert } from "@/components/form-alert";
-import { apiRequest } from "@/lib/api-client";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { PostCard } from "./post-card";
 import { PostListSkeleton } from "./post-list-skeleton";
-import type { PostPage, PostSummary } from "./types";
+import {
+  feedReceived,
+  fetchMorePosts,
+  selectFeed,
+  selectFeedLoaded,
+  selectHasMorePosts,
+  selectLoadingMore,
+  selectLoadMoreError,
+} from "./posts-slice";
+import type { PostSummary } from "./types";
 
 type PostListProps = {
   initialPosts: PostSummary[];
@@ -16,32 +25,22 @@ type PostListProps = {
 // The first page is rendered on the server from the cache. Later pages are
 // fetched from the API when the reader asks for them.
 export function PostList({ initialPosts, initialCursor }: PostListProps) {
-  const [posts, setPosts] = useState(initialPosts);
-  const [cursor, setCursor] = useState(initialCursor);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const loaded = useAppSelector(selectFeedLoaded);
+  const feed = useAppSelector(selectFeed);
+  const hasMorePosts = useAppSelector(selectHasMorePosts);
+  const loading = useAppSelector(selectLoadingMore);
+  const error = useAppSelector(selectLoadMoreError);
 
-  async function loadMore() {
-    if (!cursor || loading) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const page = await apiRequest<PostPage>(
-        `/api/posts?cursor=${encodeURIComponent(cursor)}`,
-      );
-      setPosts((current) => {
-        const shown = new Set(current.map((post) => post.id));
-        return [...current, ...page.posts.filter((p) => !shown.has(p.id))];
-      });
-      setCursor(page.nextCursor);
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Couldn't load more posts",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  // The store keeps the list for the whole visit. Until it has it, the list
+  // comes straight from the server's page, so the HTML the server sends
+  // already contains the posts.
+  useEffect(() => {
+    dispatch(feedReceived({ posts: initialPosts, nextCursor: initialCursor }));
+  }, [dispatch, initialPosts, initialCursor]);
+
+  const posts = loaded ? feed : initialPosts;
+  const hasMore = loaded ? hasMorePosts : initialCursor !== null;
 
   if (posts.length === 0) {
     return (
@@ -64,12 +63,12 @@ export function PostList({ initialPosts, initialCursor }: PostListProps) {
         </div>
       )}
 
-      {cursor && (
+      {hasMore && (
         // aria-disabled instead of disabled: a disabled button loses keyboard
         // focus, and the reader would have to find their place again.
         <button
           type="button"
-          onClick={loadMore}
+          onClick={() => dispatch(fetchMorePosts())}
           aria-disabled={loading}
           className={`${buttonClasses("secondary")} mt-6 w-full aria-disabled:opacity-60`}
         >

@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: setup, database, API foundation, authentication (API and pages), the posts API and the pages for reading posts are in place. Writing and editing posts in the browser is next.
+Work in progress: accounts, and reading, writing, editing and deleting posts all work. Deployment is next.
 
 ## Stack
 
@@ -31,16 +31,29 @@ The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "o
 
 ## Pages
 
-| Path            | Description                                         |
-| --------------- | --------------------------------------------------- |
-| `/`             | Latest posts, 10 at a time, with "Load more"        |
-| `/posts/[slug]` | A single post                                       |
-| `/register`     | Create an account                                   |
-| `/login`        | Log in. `?next=/some/path` returns there afterwards |
+| Path                 | Description                                                  |
+| -------------------- | ------------------------------------------------------------ |
+| `/`                  | Latest posts, 10 at a time, with "Load more"                 |
+| `/posts/[slug]`      | A single post. Its author also sees Edit and Delete          |
+| `/posts/new`         | Write a post. Signed-out visitors are sent to log in first   |
+| `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page |
+| `/register`          | Create an account                                            |
+| `/login`             | Log in. `?next=/some/path` returns there afterwards          |
+
+Posts are plain text: a blank line starts a new paragraph. The editor checks the same rules as the API before sending, sends only the fields that changed when editing, and asks before the tab is closed with unsaved text. Deleting asks for confirmation first.
+
+Hiding Edit and Delete from other users is only for the interface. The API checks the author on every change, so a request made outside the app gets a `404` too.
 
 ### Caching
 
 Post pages are cached and only rebuilt when a post changes. The post list is prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached list and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
+
+The browser keeps its own copies of pages it has visited or prefetched, and an API call can't clear them (only Server Actions can). Two things keep an author's own changes visible straight away:
+
+- Redux holds the post list for the whole visit (`src/features/posts/posts-slice.ts`). Creating, editing or deleting a post updates it directly, so the home page shows the change even when the browser's copy of it is a few minutes old. Pages loaded with "Load more" also survive going to a post and back.
+- After saving, the editor calls `router.refresh()`, which fetches the post page again instead of showing the browser's copy.
+
+Next also keeps recently visited pages mounted but hidden, so Back can restore them. The editor uses that to keep an unsaved draft, and clears itself once a post is saved, so writing another post starts with an empty form.
 
 ## API
 
@@ -80,7 +93,7 @@ npm test             # everything; needs the Docker database running
 npm run test:unit    # only the tests that don't touch the database
 ```
 
-There are three kinds of test: unit tests (plain functions and the Redux slice), component tests (forms and menus rendered in jsdom with React Testing Library) and database tests (API routes and services against a real Postgres).
+There are three kinds of test: unit tests (plain functions and the Redux slices), component tests (forms, lists and menus rendered in jsdom with React Testing Library) and database tests (API routes and services against a real Postgres).
 
 Database tests run against a separate `blog_test` database, which is created and migrated automatically and emptied before each test. Set `TEST_DATABASE_URL` to use a different one; its name must end in `_test`.
 

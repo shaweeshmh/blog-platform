@@ -13,3 +13,14 @@ export type PostPage = {
   posts: PostSummary[];
   nextCursor: string | null;
 };
+
+/** A full post, as the API returns it. */
+export type Post = {
+  id: string;
+  title: string;
+  slug: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  author: { id: string; name: string };
+};

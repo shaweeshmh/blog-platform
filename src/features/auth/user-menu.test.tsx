@@ -34,6 +34,10 @@ describe("UserMenu", () => {
     const { user, store } = renderWithStore(<UserMenu />, signedIn);
 
     expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
+      "href",
+      "/posts/new",
+    );
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(fetchMock).toHaveBeenCalledWith(
