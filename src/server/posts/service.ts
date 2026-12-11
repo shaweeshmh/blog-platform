@@ -23,10 +23,15 @@ const postSelect = {
 
 export type Post = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
+const listSelect = {
+  ...postSelect,
+  _count: { select: { likes: true } },
+} satisfies Prisma.PostSelect;
+
 export async function listPosts({ cursor, limit }: ListPostsQuery) {
   // One extra row tells us whether there is another page without a COUNT.
   const rows = await db.post.findMany({
-    select: postSelect,
+    select: listSelect,
     // id breaks ties between posts created in the same millisecond, so the
     // order is stable and no post is skipped or repeated between pages.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -38,7 +43,9 @@ export async function listPosts({ cursor, limit }: ListPostsQuery) {
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   return {
-    posts: page.map(toPostSummary),
+    posts: page.map(({ _count, ...post }) =>
+      toPostSummary({ ...post, likeCount: _count.likes }),
+    ),
     nextCursor: hasMore ? page[page.length - 1].id : null,
   };
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { NotFoundError } from "@/server/api/errors";
 import { db } from "@/server/db";
+import { notifyPostChange } from "./events";
 
 export type Likes = { count: number; liked: boolean };
 
@@ -32,10 +33,11 @@ export async function getLikes(
 // Liking and unliking are idempotent: doing either twice leaves the same state
 // as doing it once, so a retried request can't add a second like.
 export async function likePost(postId: string, userId: string) {
+  let added;
   try {
     // skipDuplicates becomes INSERT ... ON CONFLICT DO NOTHING, so even two
     // requests at the same moment end up as one like instead of an error.
-    await db.like.createMany({
+    added = await db.like.createMany({
       data: { postId, userId },
       skipDuplicates: true,
     });
@@ -48,11 +50,14 @@ export async function likePost(postId: string, userId: string) {
     }
     throw error;
   }
+  // Liking a post twice changes nothing, so the cache isn't told about it.
+  if (added.count > 0) notifyPostChange({ type: "liked", postId });
   return getLikes(postId, userId);
 }
 
 export async function unlikePost(postId: string, userId: string) {
-  await db.like.deleteMany({ where: { postId, userId } });
+  const removed = await db.like.deleteMany({ where: { postId, userId } });
+  if (removed.count > 0) notifyPostChange({ type: "unliked", postId });
   return getLikes(postId, userId);
 }
 

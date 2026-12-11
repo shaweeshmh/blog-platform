@@ -51,6 +51,13 @@ describe("getPublishedPost", () => {
 });
 
 describe("invalidatePostCache", () => {
+  it("only marks the list as out of date when likes change", () => {
+    invalidatePostCache({ type: "liked", postId: "post_1" });
+
+    expect(revalidateTag).toHaveBeenCalledTimes(1);
+    expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
+  });
+
   it("clears the list and the changed post right away", () => {
     invalidatePostCache({ type: "updated", slug: "hello-1234abcd" });
 

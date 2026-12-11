@@ -7,6 +7,7 @@ export type PostSummary = {
   excerpt: string;
   createdAt: Date | string;
   author: { id: string; name: string };
+  likeCount: number;
 };
 
 export type PostPage = {

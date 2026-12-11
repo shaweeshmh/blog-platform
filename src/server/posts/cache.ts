@@ -25,9 +25,16 @@ export async function getPublishedPost(slug: string) {
   return findPostBySlug(slug);
 }
 
-// expire: 0 means the next visitor gets fresh data, never the old version, so
-// an author sees their change straight away.
-export function invalidatePostCache({ slug }: PostChange) {
+export function invalidatePostCache(change: PostChange) {
+  if ("postId" in change) {
+    // Only the list shows like counts, and a count that's a moment old is
+    // fine: "max" lets the next visitor have the cached list while a fresh
+    // one is built in the background.
+    revalidateTag(LIST_TAG, "max");
+    return;
+  }
+  // expire: 0 means the next visitor gets fresh data, never the old version,
+  // so an author sees their change straight away.
   revalidateTag(LIST_TAG, { expire: 0 });
-  revalidateTag(postTag(slug), { expire: 0 });
+  revalidateTag(postTag(change.slug), { expire: 0 });
 }

@@ -44,6 +44,6 @@ export function makePost(n: number, overrides: Partial<Post> = {}): Post {
 }
 
 /** The same post as the list shows it. */
-export function makeSummary(n: number) {
-  return toPostSummary(makePost(n));
+export function makeSummary(n: number, likeCount = 0) {
+  return { ...toPostSummary(makePost(n)), likeCount };
 }

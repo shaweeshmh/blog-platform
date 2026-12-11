@@ -26,6 +26,37 @@ describe("PostList", () => {
     expect(screen.getByText("Alice ·", { exact: false })).toBeInTheDocument();
   });
 
+  it("shows how many likes each post has", () => {
+    renderList([makeSummary(1, 3), makeSummary(2, 1)], null);
+
+    const [first, second] = screen.getAllByRole("article");
+    expect(first).toHaveTextContent("3 likes");
+    expect(second).toHaveTextContent("1 like");
+    expect(second).not.toHaveTextContent("1 likes");
+  });
+
+  it("shows the newer count once the post has been opened and liked", () => {
+    renderWithStore(
+      <PostList initialPosts={[makeSummary(1, 3)]} initialCursor={null} />,
+      {
+        likes: {
+          byPost: {
+            post_1: {
+              count: 4,
+              liked: true,
+              loaded: true,
+              saving: false,
+              error: null,
+              fetchId: null,
+            },
+          },
+        },
+      },
+    );
+
+    expect(screen.getByRole("article")).toHaveTextContent("4 likes");
+  });
+
   it("says so when there are no posts", () => {
     renderList([], null);
 

@@ -46,11 +46,13 @@ Posts are plain text: a blank line starts a new paragraph. The editor checks the
 
 Hiding Edit and Delete from other users is only for the interface. The API checks the author on every change, so a request made outside the app gets a `404` too.
 
-Signed-in users can like a post once and take the like back. The heart changes as soon as it's clicked, before the server answers, and changes back with a message if saving fails. Visitors who aren't signed in see the count and a link to log in. The count is loaded in the browser rather than being part of the cached page, so likes never clear the page cache, and the page stays the same for everyone.
+Signed-in users can like a post once and take the like back. The heart changes as soon as it's clicked, before the server answers, and changes back with a message if saving fails. Visitors who aren't signed in see the count and a link to log in. Each card on the home page shows its post's like count too.
 
 ### Caching
 
 Post pages are cached and only rebuilt when a post changes. The post list is prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached list and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
+
+Likes are handled differently. The home page's like counts are part of its cached list, but a like refreshes that list in the background: the next visitor still gets the cached list while a new one is built, and the visitor after them sees the new count. A count that's a moment old is fine, unlike an edited title. Whether you liked a post depends on who's asking, so the post page loads that in the browser, along with the current count, and the cached page stays the same for everyone.
 
 The browser keeps its own copies of pages it has visited or prefetched, and an API call can't clear them (only Server Actions can). Two things keep an author's own changes visible straight away:
 
@@ -73,21 +75,21 @@ All endpoints accept and return JSON. Errors use one shape:
 }
 ```
 
-| Method | Path                  | Auth   | Description                                                                      |
-| ------ | --------------------- | ------ | -------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register`  | -      | Create an account and sign in. `{ name, email, password }`                       |
-| POST   | `/api/auth/login`     | -      | Sign in. `{ email, password }`                                                   |
-| POST   | `/api/auth/logout`    | -      | End the current session                                                          |
-| GET    | `/api/auth/me`        | -      | The signed-in user, or `{ "user": null }`                                        |
-| GET    | `/api/posts`          | -      | Newest posts first, with an excerpt. `?limit=` (1-50, default 10) and `?cursor=` |
-| POST   | `/api/posts`          | Yes    | Create a post. `{ title, content }`                                              |
-| GET    | `/api/posts/:id`      | -      | One post with its full content                                                   |
-| PATCH  | `/api/posts/:id`      | Author | Edit a post. `{ title?, content? }`                                              |
-| DELETE | `/api/posts/:id`      | Author | Delete a post                                                                    |
-| GET    | `/api/posts/:id/like` | -      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in         |
-| PUT    | `/api/posts/:id/like` | Yes    | Like a post. Returns the new `{ count, liked }`                                  |
-| DELETE | `/api/posts/:id/like` | Yes    | Take the like back. Returns the new `{ count, liked }`                           |
-| GET    | `/api/health`         | -      | `200` when the database is reachable, `503` when it isn't                        |
+| Method | Path                  | Auth   | Description                                                                                     |
+| ------ | --------------------- | ------ | ----------------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register`  | -      | Create an account and sign in. `{ name, email, password }`                                      |
+| POST   | `/api/auth/login`     | -      | Sign in. `{ email, password }`                                                                  |
+| POST   | `/api/auth/logout`    | -      | End the current session                                                                         |
+| GET    | `/api/auth/me`        | -      | The signed-in user, or `{ "user": null }`                                                       |
+| GET    | `/api/posts`          | -      | Newest posts first, with an excerpt and like count. `?limit=` (1-50, default 10) and `?cursor=` |
+| POST   | `/api/posts`          | Yes    | Create a post. `{ title, content }`                                                             |
+| GET    | `/api/posts/:id`      | -      | One post with its full content                                                                  |
+| PATCH  | `/api/posts/:id`      | Author | Edit a post. `{ title?, content? }`                                                             |
+| DELETE | `/api/posts/:id`      | Author | Delete a post                                                                                   |
+| GET    | `/api/posts/:id/like` | -      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                        |
+| PUT    | `/api/posts/:id/like` | Yes    | Like a post. Returns the new `{ count, liked }`                                                 |
+| DELETE | `/api/posts/:id/like` | Yes    | Take the like back. Returns the new `{ count, liked }`                                          |
+| GET    | `/api/health`         | -      | `200` when the database is reachable, `503` when it isn't                                       |
 
 Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
 

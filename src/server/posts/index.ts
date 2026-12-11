@@ -9,6 +9,7 @@ import { onPostChange } from "./events";
 onPostChange(invalidatePostCache);
 
 export { getLatestPosts, getPublishedPost } from "./cache";
+export { getLikes, likePost, unlikePost } from "./likes";
 export {
   createPost,
   deletePost,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { withErrorHandling } from "@/server/api/handler";
 import { withAuth } from "@/server/api/with-auth";
 import { getSessionToken, getSessionUser } from "@/server/auth/session";
-import { getLikes, likePost, unlikePost } from "@/server/likes/service";
+import { getLikes, likePost, unlikePost } from "@/server/posts";
 
 // The signed-in user's like on a post. PUT and DELETE both answer with the
 // new count, so the browser can correct its guess after showing the change.

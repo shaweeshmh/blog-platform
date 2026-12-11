@@ -1,8 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { revalidateTag } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
 import { del, get, put } from "@test/requests";
 import { type SignedIn, signIn } from "@test/users";
 import { DELETE, GET, PUT } from "./[id]/like/route";
+
+// The real functions only work inside a running Next.js server.
+vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
 
 const path = (id: string) => `/api/posts/${id}/like`;
 
@@ -126,6 +134,26 @@ describe("DELETE /api/posts/:id/like", () => {
 
     expect(response.status).toBe(401);
     expect(await db.like.count()).toBe(1);
+  });
+});
+
+describe("the cached post list", () => {
+  it("is refreshed in the background when a like is added or removed", async () => {
+    await like(postId, bob);
+    await unlike(postId, bob);
+
+    expect(revalidateTag).toHaveBeenCalledTimes(2);
+    expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
+  });
+
+  it("isn't refreshed when nothing changed", async () => {
+    await like(postId, bob);
+    vi.mocked(revalidateTag).mockClear();
+
+    await like(postId, bob);
+    await unlike(postId, alice);
+
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 });
 
