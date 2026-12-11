@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: setup, database, API foundation, authentication (API and pages) and the posts API are in place. The post pages are next.
+Work in progress: setup, database, API foundation, authentication (API and pages), the posts API and the pages for reading posts are in place. Writing and editing posts in the browser is next.
 
 ## Stack
 
@@ -27,13 +27,20 @@ npm run dev
 
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
 
+`npm run build` also needs the database running, because the post list is prerendered at build time.
+
 ## Pages
 
-| Path        | Description                                         |
-| ----------- | --------------------------------------------------- |
-| `/`         | Home                                                |
-| `/register` | Create an account                                   |
-| `/login`    | Log in. `?next=/some/path` returns there afterwards |
+| Path            | Description                                         |
+| --------------- | --------------------------------------------------- |
+| `/`             | Latest posts, 10 at a time, with "Load more"        |
+| `/posts/[slug]` | A single post                                       |
+| `/register`     | Create an account                                   |
+| `/login`        | Log in. `?next=/some/path` returns there afterwards |
+
+### Caching
+
+Post pages are cached and only rebuilt when a post changes. The post list is prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached list and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
 
 ## API
 

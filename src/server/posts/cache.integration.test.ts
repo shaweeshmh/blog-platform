@@ -1,0 +1,62 @@
+import { cacheTag, revalidateTag } from "next/cache";
+import { describe, expect, it, vi } from "vitest";
+import { db } from "@/server/db";
+import { getLatestPosts, getPublishedPost, invalidatePostCache } from "./cache";
+import { createPost } from "./service";
+
+vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
+async function createAuthor() {
+  return db.user.create({
+    data: { name: "Alice", email: "alice@example.com", passwordHash: "x" },
+  });
+}
+
+describe("getLatestPosts", () => {
+  it("returns the first page and tags it so a post change can clear it", async () => {
+    const author = await createAuthor();
+    for (let i = 1; i <= 11; i++) {
+      await createPost(author.id, { title: `Post ${i}`, content: "Body" });
+    }
+
+    const { posts, nextCursor } = await getLatestPosts();
+
+    expect(posts).toHaveLength(10);
+    expect(nextCursor).not.toBeNull();
+    expect(cacheTag).toHaveBeenCalledWith("posts");
+  });
+});
+
+describe("getPublishedPost", () => {
+  it("finds a post by its slug and tags it with that slug", async () => {
+    const author = await createAuthor();
+    const created = await createPost(author.id, {
+      title: "Hello",
+      content: "Body",
+    });
+
+    const post = await getPublishedPost(created.slug);
+
+    expect(post).toMatchObject({ id: created.id, content: "Body" });
+    expect(cacheTag).toHaveBeenCalledWith(`post:${created.slug}`);
+  });
+
+  it("returns null for a slug that doesn't exist", async () => {
+    expect(await getPublishedPost("missing")).toBeNull();
+  });
+});
+
+describe("invalidatePostCache", () => {
+  it("clears the list and the changed post right away", () => {
+    invalidatePostCache({ type: "updated", slug: "hello-1234abcd" });
+
+    expect(revalidateTag).toHaveBeenCalledWith("posts", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("post:hello-1234abcd", {
+      expire: 0,
+    });
+  });
+});

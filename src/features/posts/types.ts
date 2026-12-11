@@ -1,0 +1,15 @@
+// Dates are Date objects when a server component reads the database, and ISO
+// strings when the browser gets them from the API as JSON.
+export type PostSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  createdAt: Date | string;
+  author: { id: string; name: string };
+};
+
+export type PostPage = {
+  posts: PostSummary[];
+  nextCursor: string | null;
+};

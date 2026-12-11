@@ -3,7 +3,7 @@ import { updatePostSchema } from "@/lib/schemas/posts";
 import { withErrorHandling } from "@/server/api/handler";
 import { parseBody } from "@/server/api/validation";
 import { withAuth } from "@/server/api/with-auth";
-import { deletePost, getPost, updatePost } from "@/server/posts/service";
+import { deletePost, getPost, updatePost } from "@/server/posts";
 
 type Context = RouteContext<"/api/posts/[id]">;
 

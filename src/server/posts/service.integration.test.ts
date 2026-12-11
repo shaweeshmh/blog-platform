@@ -60,7 +60,8 @@ describe("listPosts", () => {
     expect(post.excerpt).toMatch(/^First line Second line word/);
     expect(post.excerpt).not.toContain("\n");
     expect(post.excerpt.endsWith("…")).toBe(true);
-    expect(Array.from(post.excerpt)).toHaveLength(201);
+    expect(post.excerpt).toMatch(/ word…$/);
+    expect(Array.from(post.excerpt).length).toBeLessThanOrEqual(201);
     expect(post).not.toHaveProperty("content");
   });
 });

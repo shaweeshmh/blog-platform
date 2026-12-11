@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { excerpt } from "@/lib/excerpt";
 import type {
   CreatePostInput,
   ListPostsQuery,
@@ -7,6 +8,7 @@ import type {
 } from "@/lib/schemas/posts";
 import { NotFoundError } from "@/server/api/errors";
 import { db } from "@/server/db";
+import { notifyPostChange } from "./events";
 import { createPostSlug } from "./slug";
 
 const EXCERPT_LENGTH = 200;
@@ -49,11 +51,18 @@ export async function getPost(id: string) {
   return post;
 }
 
-export function createPost(authorId: string, input: CreatePostInput) {
-  return db.post.create({
+/** The post with this slug, or null. Pages decide what "not found" looks like. */
+export function findPostBySlug(slug: string) {
+  return db.post.findUnique({ where: { slug }, select: postSelect });
+}
+
+export async function createPost(authorId: string, input: CreatePostInput) {
+  const post = await db.post.create({
     data: { ...input, slug: createPostSlug(input.title), authorId },
     select: postSelect,
   });
+  notifyPostChange({ type: "created", slug: post.slug });
+  return post;
 }
 
 // Updates and deletes match on the author as well as the id, so the ownership
@@ -66,30 +75,26 @@ export async function updatePost(
 ) {
   // The slug is not regenerated when the title changes, so links that were
   // already shared keep working.
-  return orNotFound(
+  const post = await orNotFound(
     db.post.update({
       where: { id, authorId },
       data: input,
       select: postSelect,
     }),
   );
+  notifyPostChange({ type: "updated", slug: post.slug });
+  return post;
 }
 
 export async function deletePost(id: string, authorId: string) {
-  await orNotFound(
-    db.post.delete({ where: { id, authorId }, select: { id: true } }),
+  const { slug } = await orNotFound(
+    db.post.delete({ where: { id, authorId }, select: { slug: true } }),
   );
+  notifyPostChange({ type: "deleted", slug });
 }
 
 function toSummary({ content, ...post }: Post) {
-  return { ...post, excerpt: excerpt(content) };
-}
-
-function excerpt(content: string) {
-  // Array.from splits by character, so an emoji is never cut in half.
-  const characters = Array.from(content.replace(/\s+/g, " ").trim());
-  if (characters.length <= EXCERPT_LENGTH) return characters.join("");
-  return `${characters.slice(0, EXCERPT_LENGTH).join("").trimEnd()}…`;
+  return { ...post, excerpt: excerpt(content, EXCERPT_LENGTH) };
 }
 
 function postNotFound() {
