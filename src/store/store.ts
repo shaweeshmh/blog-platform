@@ -1,7 +1,8 @@
 import { combineSlices, configureStore } from "@reduxjs/toolkit";
 import { authSlice } from "@/features/auth/auth-slice";
+import { postsSlice } from "@/features/posts/posts-slice";
 
-const rootReducer = combineSlices(authSlice);
+const rootReducer = combineSlices(authSlice, postsSlice);
 
 export type RootState = ReturnType<typeof rootReducer>;
 

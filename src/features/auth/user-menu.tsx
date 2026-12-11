@@ -35,9 +35,13 @@ export function UserMenu() {
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="truncate text-sm text-zinc-600 dark:text-zinc-400">
+      {/* On phones there's only room for the two buttons. */}
+      <span className="hidden truncate text-sm text-zinc-600 sm:block dark:text-zinc-400">
         {user.name}
       </span>
+      <Link href="/posts/new" className={`${buttonClasses()} shrink-0`}>
+        Write a post
+      </Link>
       <LogoutButton />
     </div>
   );

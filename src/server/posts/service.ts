@@ -1,6 +1,6 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
-import { excerpt } from "@/lib/excerpt";
+import { toPostSummary } from "@/lib/post-summary";
 import type {
   CreatePostInput,
   ListPostsQuery,
@@ -10,8 +10,6 @@ import { NotFoundError } from "@/server/api/errors";
 import { db } from "@/server/db";
 import { notifyPostChange } from "./events";
 import { createPostSlug } from "./slug";
-
-const EXCERPT_LENGTH = 200;
 
 const postSelect = {
   id: true,
@@ -40,7 +38,7 @@ export async function listPosts({ cursor, limit }: ListPostsQuery) {
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   return {
-    posts: page.map(toSummary),
+    posts: page.map(toPostSummary),
     nextCursor: hasMore ? page[page.length - 1].id : null,
   };
 }
@@ -91,10 +89,6 @@ export async function deletePost(id: string, authorId: string) {
     db.post.delete({ where: { id, authorId }, select: { slug: true } }),
   );
   notifyPostChange({ type: "deleted", slug });
-}
-
-function toSummary({ content, ...post }: Post) {
-  return { ...post, excerpt: excerpt(content, EXCERPT_LENGTH) };
 }
 
 function postNotFound() {

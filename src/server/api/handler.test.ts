@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
@@ -21,6 +22,18 @@ function prismaError(code: string) {
 }
 
 describe("withErrorHandling", () => {
+  it("lets Next's own control-flow errors through", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const handler = withErrorHandling(async () => redirect("/login"));
+
+    await expect(handler(request, {})).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT"),
+    });
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   it("passes the handler's response through untouched", async () => {
     const handler = withErrorHandling(async () =>
       Response.json({ id: "1" }, { status: 201 }),

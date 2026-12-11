@@ -7,6 +7,7 @@ const variants = {
   secondary:
     "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800",
   ghost: "hover:bg-zinc-100 dark:hover:bg-zinc-800",
+  danger: "bg-red-600 text-white hover:bg-red-700",
 };
 
 // Shared by <button>s and by <Link>s that should look like buttons.
