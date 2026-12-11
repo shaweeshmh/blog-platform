@@ -1,9 +1,17 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { revalidateTag } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { del, get, patch, post } from "@test/requests";
 import { DELETE, GET as getPost, PATCH } from "./[id]/route";
 import { GET as listPosts, POST as createPost } from "./route";
+
+// The real functions only work inside a running Next.js server.
+vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
 
 type SignedIn = Awaited<ReturnType<typeof signIn>>;
 
@@ -277,5 +285,53 @@ describe("DELETE /api/posts/:id", () => {
 
     expect(response.status).toBe(401);
     expect(await db.post.count()).toBe(1);
+  });
+});
+
+describe("keeping cached pages fresh", () => {
+  it("clears the post list and the post page after each change", async () => {
+    const created = await publish(alice);
+    expect(revalidateTag).toHaveBeenCalledWith("posts", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`post:${created.slug}`, {
+      expire: 0,
+    });
+
+    vi.mocked(revalidateTag).mockClear();
+    await PATCH(
+      patch(
+        `/api/posts/${created.id}`,
+        { title: "Renamed" },
+        { cookie: alice.cookie },
+      ),
+      byId(created.id),
+    );
+    expect(revalidateTag).toHaveBeenCalledWith(`post:${created.slug}`, {
+      expire: 0,
+    });
+
+    vi.mocked(revalidateTag).mockClear();
+    await DELETE(
+      del(`/api/posts/${created.id}`, { cookie: alice.cookie }),
+      byId(created.id),
+    );
+    expect(revalidateTag).toHaveBeenCalledWith(`post:${created.slug}`, {
+      expire: 0,
+    });
+  });
+
+  it("leaves the cache alone when a change is rejected", async () => {
+    const created = await publish(alice);
+    vi.mocked(revalidateTag).mockClear();
+
+    await PATCH(
+      patch(
+        `/api/posts/${created.id}`,
+        { title: "Hacked" },
+        { cookie: bob.cookie },
+      ),
+      byId(created.id),
+    );
+
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 });

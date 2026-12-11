@@ -3,7 +3,7 @@ import { createPostSchema, listPostsQuerySchema } from "@/lib/schemas/posts";
 import { withErrorHandling } from "@/server/api/handler";
 import { parseBody, parseSearchParams } from "@/server/api/validation";
 import { withAuth } from "@/server/api/with-auth";
-import { createPost, listPosts } from "@/server/posts/service";
+import { createPost, listPosts } from "@/server/posts";
 
 export const GET = withErrorHandling(async (request) => {
   const query = parseSearchParams(

@@ -21,9 +21,11 @@ export const updatePostSchema = createPostSchema
     "Nothing to update",
   );
 
+export const POSTS_PAGE_SIZE = 10;
+
 export const listPostsQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(10),
+  limit: z.coerce.number().int().min(1).max(50).default(POSTS_PAGE_SIZE),
 });
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
