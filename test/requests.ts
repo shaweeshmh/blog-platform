@@ -10,9 +10,29 @@ export function get(path: string, { cookie }: Options = {}) {
   });
 }
 
-export function post(path: string, body?: unknown, { cookie }: Options = {}) {
+export function post(path: string, body?: unknown, options: Options = {}) {
+  return jsonRequest("POST", path, body, options);
+}
+
+export function patch(path: string, body?: unknown, options: Options = {}) {
+  return jsonRequest("PATCH", path, body, options);
+}
+
+export function del(path: string, { cookie }: Options = {}) {
   return new NextRequest(new URL(path, BASE_URL), {
-    method: "POST",
+    method: "DELETE",
+    headers: cookie ? { cookie } : {},
+  });
+}
+
+function jsonRequest(
+  method: string,
+  path: string,
+  body: unknown,
+  { cookie }: Options,
+) {
+  return new NextRequest(new URL(path, BASE_URL), {
+    method,
     headers: {
       "content-type": "application/json",
       ...(cookie ? { cookie } : {}),
