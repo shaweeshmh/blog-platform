@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
 
 // Integration tests get their own database so they never touch development
@@ -7,6 +8,7 @@ process.env.TEST_DATABASE_URL ??=
   "postgresql://blog:blog@localhost:5432/blog_test";
 
 export default defineConfig({
+  plugins: [react()],
   resolve: {
     tsconfigPaths: true,
     alias: {
@@ -17,11 +19,19 @@ export default defineConfig({
     },
   },
   test: {
+    clearMocks: true,
     restoreMocks: true,
     coverage: {
       provider: "v8",
-      include: ["src/server/**", "src/lib/**", "src/app/api/**"],
-      exclude: ["**/*.test.ts"],
+      include: [
+        "src/server/**",
+        "src/lib/**",
+        "src/app/api/**",
+        "src/features/**",
+        "src/components/**",
+        "src/store/**",
+      ],
+      exclude: ["**/*.test.{ts,tsx}"],
       reporter: ["text", "lcov"],
       thresholds: {
         lines: 80,
@@ -38,6 +48,16 @@ export default defineConfig({
           environment: "node",
           include: ["src/**/*.test.ts"],
           exclude: [...configDefaults.exclude, "**/*.integration.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "components",
+          // A simulated browser, so components can render and be clicked.
+          environment: "jsdom",
+          include: ["src/**/*.test.tsx"],
+          setupFiles: ["./test/setup-dom.ts"],
         },
       },
       {
