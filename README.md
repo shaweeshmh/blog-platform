@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: setup, database, API foundation and authentication (API and pages) are in place. Posts are next.
+Work in progress: setup, database, API foundation, authentication (API and pages) and the posts API are in place. The post pages are next.
 
 ## Stack
 
@@ -49,15 +49,22 @@ All endpoints accept and return JSON. Errors use one shape:
 }
 ```
 
-| Method | Path                 | Auth | Description                                                |
-| ------ | -------------------- | ---- | ---------------------------------------------------------- |
-| POST   | `/api/auth/register` | -    | Create an account and sign in. `{ name, email, password }` |
-| POST   | `/api/auth/login`    | -    | Sign in. `{ email, password }`                             |
-| POST   | `/api/auth/logout`   | -    | End the current session                                    |
-| GET    | `/api/auth/me`       | -    | The signed-in user, or `{ "user": null }`                  |
-| GET    | `/api/health`        | -    | `200` when the database is reachable, `503` when it isn't  |
+| Method | Path                 | Auth   | Description                                                                      |
+| ------ | -------------------- | ------ | -------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register` | -      | Create an account and sign in. `{ name, email, password }`                       |
+| POST   | `/api/auth/login`    | -      | Sign in. `{ email, password }`                                                   |
+| POST   | `/api/auth/logout`   | -      | End the current session                                                          |
+| GET    | `/api/auth/me`       | -      | The signed-in user, or `{ "user": null }`                                        |
+| GET    | `/api/posts`         | -      | Newest posts first, with an excerpt. `?limit=` (1-50, default 10) and `?cursor=` |
+| POST   | `/api/posts`         | Yes    | Create a post. `{ title, content }`                                              |
+| GET    | `/api/posts/:id`     | -      | One post with its full content                                                   |
+| PATCH  | `/api/posts/:id`     | Author | Edit a post. `{ title?, content? }`                                              |
+| DELETE | `/api/posts/:id`     | Author | Delete a post                                                                    |
+| GET    | `/api/health`        | -      | `200` when the database is reachable, `503` when it isn't                        |
 
 Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
+
+The post list is paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
 
 ## Tests
 

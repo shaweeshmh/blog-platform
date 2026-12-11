@@ -47,8 +47,7 @@ function toApiError(error: unknown) {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     // Unique constraint violation, e.g. two requests racing for the same slug.
     if (error.code === "P2002") return new ConflictError();
-    // Update/delete matched no row. Ownership checks rely on this: updating
-    // `where: { id, authorId }` someone else's post lands here as a 404.
+    // An update or delete matched no row.
     if (error.code === "P2025") return new NotFoundError();
   }
 
