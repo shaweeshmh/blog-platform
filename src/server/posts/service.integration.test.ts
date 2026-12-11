@@ -64,6 +64,27 @@ describe("listPosts", () => {
     expect(Array.from(post.excerpt).length).toBeLessThanOrEqual(201);
     expect(post).not.toHaveProperty("content");
   });
+
+  it("counts each post's likes", async () => {
+    const alice = await createAuthor("Alice");
+    const bob = await createAuthor("Bob");
+    const liked = await createPost(alice.id, { title: "Liked", content: "A" });
+    await createPost(alice.id, { title: "Not liked", content: "B" });
+    await db.like.createMany({
+      data: [
+        { postId: liked.id, userId: alice.id },
+        { postId: liked.id, userId: bob.id },
+      ],
+    });
+
+    const { posts } = await listPosts({ limit: 10 });
+
+    expect(posts.map(({ title, likeCount }) => [title, likeCount])).toEqual([
+      ["Not liked", 0],
+      ["Liked", 2],
+    ]);
+    expect(posts[0]).not.toHaveProperty("_count");
+  });
 });
 
 describe("createPost", () => {

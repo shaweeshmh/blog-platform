@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LikeButton } from "@/features/likes/like-button";
 import { PostActions } from "@/features/posts/post-actions";
 import { PostBody } from "@/features/posts/post-body";
 import { PostMeta } from "@/features/posts/post-meta";
@@ -44,6 +45,9 @@ export default async function PostPage(props: Props) {
         <div className="mt-8">
           <PostBody content={post.content} />
         </div>
+        <footer className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+          <LikeButton post={{ id: post.id, slug: post.slug }} />
+        </footer>
       </article>
       <Link
         href="/"

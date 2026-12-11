@@ -126,12 +126,11 @@ export const postsSlice = createSlice({
           action.error.message ?? "Couldn't load more posts";
       })
       .addCase(createPost.fulfilled, (state, action) => {
-        feedAdapter.addOne(state, toFeedPost(toPostSummary(action.payload)));
+        const post = { ...toPostSummary(action.payload), likeCount: 0 };
+        feedAdapter.addOne(state, toFeedPost(post));
       })
       .addCase(updatePost.fulfilled, (state, action) => {
-        const { id, title, excerpt } = toFeedPost(
-          toPostSummary(action.payload),
-        );
+        const { id, title, excerpt } = toPostSummary(action.payload);
         feedAdapter.updateOne(state, { id, changes: { title, excerpt } });
       })
       .addCase(deletePost.fulfilled, (state, action) => {
@@ -174,6 +173,7 @@ function toFeedPost({
   excerpt,
   createdAt,
   author,
+  likeCount,
 }: PostSummary): FeedPost {
   return {
     id,
@@ -182,5 +182,6 @@ function toFeedPost({
     excerpt,
     createdAt: new Date(createdAt).toISOString(),
     author,
+    likeCount,
   };
 }

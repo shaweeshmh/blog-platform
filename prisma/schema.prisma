@@ -17,6 +17,7 @@ model User {
 
   posts    Post[]
   sessions Session[]
+  likes    Like[]
 }
 
 model Session {
@@ -40,8 +41,24 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes  Like[]
 
   @@index([authorId])
   @@index([createdAt])
+}
+
+/// The primary key is what makes it one like per user per post, even when two
+/// requests arrive at the same time.
+model Like {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  // The primary key starts with userId, so it can't help count a post's likes.
+  @@index([postId])
 }

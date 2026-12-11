@@ -1,8 +1,8 @@
 import { revalidateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSession } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { del, get, patch, post } from "@test/requests";
+import { type SignedIn, signIn } from "@test/users";
 import { DELETE, GET as getPost, PATCH } from "./[id]/route";
 import { GET as listPosts, POST as createPost } from "./route";
 
@@ -12,20 +12,6 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
   revalidateTag: vi.fn(),
 }));
-
-type SignedIn = Awaited<ReturnType<typeof signIn>>;
-
-async function signIn(name: string) {
-  const user = await db.user.create({
-    data: {
-      name,
-      email: `${name.toLowerCase()}@example.com`,
-      passwordHash: "x",
-    },
-  });
-  const { token } = await createSession(user.id);
-  return { user, cookie: `session=${token}` };
-}
 
 function byId(id: string) {
   return { params: Promise.resolve({ id }) };

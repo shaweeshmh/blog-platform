@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LikeCount } from "@/features/likes/like-count";
 import { PostMeta } from "./post-meta";
 import type { PostSummary } from "./types";
 
@@ -13,11 +14,10 @@ export function PostCard({ post }: { post: PostSummary }) {
           {post.title}
         </Link>
       </h2>
-      <PostMeta
-        author={post.author.name}
-        createdAt={post.createdAt}
-        className="mt-1"
-      />
+      <div className="mt-1 flex flex-wrap items-center gap-x-3">
+        <PostMeta author={post.author.name} createdAt={post.createdAt} />
+        <LikeCount postId={post.id} count={post.likeCount} />
+      </div>
       <p
         dir="auto"
         className="mt-3 wrap-break-word text-zinc-700 dark:text-zinc-300"

@@ -18,6 +18,10 @@ export function patch(path: string, body?: unknown, options: Options = {}) {
   return jsonRequest("PATCH", path, body, options);
 }
 
+export function put(path: string, body?: unknown, options: Options = {}) {
+  return jsonRequest("PUT", path, body, options);
+}
+
 export function del(path: string, { cookie }: Options = {}) {
   return new NextRequest(new URL(path, BASE_URL), {
     method: "DELETE",
