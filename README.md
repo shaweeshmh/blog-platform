@@ -2,15 +2,16 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: setup, database, API foundation and authentication are in place. Posts are next.
+Work in progress: setup, database, API foundation and authentication (API and pages) are in place. Posts are next.
 
 ## Stack
 
 - Next.js 16 (App Router), React 19, TypeScript
 - PostgreSQL with Prisma ORM
-- Zod for request validation
+- Redux Toolkit for client state
+- Zod for validation, shared by the forms and the API
 - Tailwind CSS
-- Vitest, ESLint, Prettier, GitHub Actions
+- Vitest, React Testing Library, ESLint, Prettier, GitHub Actions
 
 ## Getting started
 
@@ -25,6 +26,14 @@ npm run dev
 ```
 
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
+
+## Pages
+
+| Path        | Description                                         |
+| ----------- | --------------------------------------------------- |
+| `/`         | Home                                                |
+| `/register` | Create an account                                   |
+| `/login`    | Log in. `?next=/some/path` returns there afterwards |
 
 ## API
 
@@ -57,6 +66,8 @@ npm test             # everything; needs the Docker database running
 npm run test:unit    # only the tests that don't touch the database
 ```
 
+There are three kinds of test: unit tests (plain functions and the Redux slice), component tests (forms and menus rendered in jsdom with React Testing Library) and database tests (API routes and services against a real Postgres).
+
 Database tests run against a separate `blog_test` database, which is created and migrated automatically and emptied before each test. Set `TEST_DATABASE_URL` to use a different one; its name must end in `_test`.
 
 ## Scripts
@@ -78,6 +89,9 @@ Database tests run against a separate `blog_test` database, which is created and
 ```
 prisma/           schema and migrations
 src/app/          pages and API route handlers
+src/components/   shared UI: form fields, buttons, the site header
+src/features/     one folder per feature, with its Redux slice, components and tests
+src/store/        the Redux store and typed hooks
 src/lib/          code shared by the browser and the server, such as validation schemas
 src/server/       server-only code: database client, auth, API error handling and validation
 src/generated/    Prisma client, generated on install and not committed

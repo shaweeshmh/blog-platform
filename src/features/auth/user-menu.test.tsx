@@ -1,0 +1,58 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { mockFetch, signedIn, signedOut } from "@test/fixtures";
+import { renderWithStore } from "@test/render";
+import { selectCurrentUser } from "./auth-slice";
+import { UserMenu } from "./user-menu";
+
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+describe("UserMenu", () => {
+  it("shows neither state while the session is still loading", () => {
+    renderWithStore(<UserMenu />);
+
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers to log in or sign up when signed out", () => {
+    renderWithStore(<UserMenu />, signedOut);
+
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+      "href",
+      "/register",
+    );
+  });
+
+  it("shows the user's name and logs them out", async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }));
+    const { user, store } = renderWithStore(<UserMenu />, signedIn);
+
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/logout",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(selectCurrentUser(store.getState())).toBeNull();
+    expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument();
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("stays signed in and says so when logging out fails", async () => {
+    mockFetch(new TypeError("Failed to fetch"));
+    const { user } = renderWithStore(<UserMenu />, signedIn);
+
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't log out");
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeEnabled();
+  });
+});
