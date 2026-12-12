@@ -20,6 +20,11 @@ export function CategoryNav({ current }: { current?: Category }) {
           <li key={link.href}>
             <Link
               href={link.href}
+              // A category page depends on its slug from the top down, so the
+              // default prefetch, which skips anything tied to the URL, leaves
+              // nothing to show until the click. Category pages are all
+              // prerendered, so prefetching the whole page comes from the CDN.
+              prefetch={true}
               aria-current={link.active ? "page" : undefined}
               className="inline-block rounded-full border border-line px-3.5 py-1.5 text-sm font-bold text-muted transition-colors hover:border-muted hover:text-fg aria-[current=page]:border-brand aria-[current=page]:bg-brand aria-[current=page]:text-on-brand"
             >
