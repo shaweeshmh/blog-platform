@@ -118,7 +118,7 @@ Schema changes are Prisma migrations in `prisma/migrations`, applied by the pipe
 
 ### Reading posts
 
-1. The home page is prerendered at build time. It reads the newest 10 posts through a cached function, so visitors are served the stored copy.
+1. On Vercel the home page is prerendered at build time. It reads the newest 10 posts through a cached function, so visitors are served the stored copy. (The Docker image renders the list on request instead; see section 9.)
 2. The browser gets the HTML, and the list component hands the posts to Redux, which keeps the list for the whole visit.
 3. "Load more" calls `GET /api/posts?cursor=<id of the last post>`. A cursor continues after a known row instead of skipping rows with `OFFSET`, so it stays fast at any depth and never repeats a post when new ones are added meanwhile.
 4. A post page is generated on its first visit and cached, including its first 20 comments. The parts that depend on who's looking (whether you liked it, the Edit and Delete buttons) are loaded in the browser, so the cached page is the same for everyone.
@@ -242,6 +242,7 @@ The Redux store is the opposite case on purpose: `makeStore()` creates a store p
 | Posts and comments are plain text                             | React escapes it, so there's no HTML injection and no sanitizer to maintain                                    | No formatting, links or images in posts                                                      |
 | Zod schemas shared by the forms and the API                   | The same rules and messages on both sides, defined once                                                        | Schemas must stay safe to run in the browser                                                 |
 | Vercel and Neon, both in Frankfurt                            | No servers to manage; every page talks to the database, so the two are placed together                         | Deployment uses Vercel-specific commands                                                     |
+| Docker image renders the post list on request                 | It's built once and run against any database, so posts baked in at build time would be wrong                   | The Docker home page isn't served as static HTML                                             |
 
 ## 8. Validation, errors and security
 
@@ -316,6 +317,8 @@ Pull requests run the checks. Merging into `main` runs them again and then deplo
 Migrations run before the build, because the build already reads posts and needs the new tables. The old version keeps serving requests until the new one replaces it, so a migration may only add things: removing a column takes two deployments, one that stops using it and one that drops it. The last step calls `/api/health`, which also queries the database, so a broken connection string fails the run instead of being found by a visitor.
 
 **Hosting.** Vercel runs the pages and the API, with each route handler as a serverless function. The database is Postgres on Neon. Both are in Frankfurt: every page reads from the database, so keeping them close matters more than being close to the visitor. Serverless functions open many short-lived connections, so the app connects through Neon's connection pooler, while migrations use a direct connection. Locally, Postgres runs in Docker with `docker compose`.
+
+**Docker.** `docker compose --profile app up --build` runs the whole app without Node.js: Postgres, a one-off container that applies the migrations, and the app, built by a multi-stage `Dockerfile` into a standalone Next.js server that runs as a non-root user (about 300 MB, with no source code or build tools). One difference from Vercel is deliberate. A Vercel deployment is built against the database it will serve, so baking the post list into the home page at build time is safe. A Docker image is built once and then run against any database, and a list baked into it would be wrong: an early version that did this showed "No posts yet" after a restart, with posts in the database. So in the image the list is rendered on request, still from the cache that post changes clear, and building the image needs no database.
 
 ## 10. Limitations and next steps
 

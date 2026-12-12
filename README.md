@@ -4,6 +4,8 @@ A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
 Live at **https://blog-platform-five-mocha.vercel.app**
 
+If it doesn't load on mobile data, try Wi-Fi: some mobile networks block `*.vercel.app` addresses.
+
 Accounts, posts (reading, writing, editing, deleting), likes and comments. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
 
 How it's built and why: [System design](docs/system-design.md).
@@ -42,6 +44,20 @@ After pulling a change that adds a migration, run `npm run db:migrate` again and
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
 
 `npm run build` also needs the database running, because the post list is prerendered at build time.
+
+## Running with Docker
+
+To run the whole app with only Docker installed, no Node.js:
+
+```bash
+docker compose --profile app up --build
+```
+
+Then open http://localhost:3000. Use `localhost` rather than your computer's network address: the session cookie is marked `Secure`, and browsers only accept that over HTTPS or on `localhost`. Set `APP_PORT` to use another port. `docker compose --profile app down` stops it; the data stays in a Docker volume.
+
+This starts three containers: Postgres, a one-off job that applies the migrations, and the app itself, built from the `Dockerfile` as a standalone Next.js server that runs as a non-root user. The app gets its own database, `blog_app`, so it never mixes with the development data. Without `--profile app`, `docker compose up` still starts only the database, for development.
+
+The image is built once and can then run against any database, so it doesn't bake the post list into the home page at build time like the Vercel build does: the list is rendered on request, still from the cache (see `src/app/page.tsx`). That also means building the image doesn't need a database.
 
 ## Pages
 
