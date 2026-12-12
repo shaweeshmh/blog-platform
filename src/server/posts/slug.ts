@@ -8,10 +8,16 @@ const MAX_BASE_LENGTH = 60;
  */
 export function slugify(text: string) {
   const slug = text
+    // Splitting letters from their marks and dropping only the Latin ones
+    // turns "é" into "e". Joining what's left back together keeps letters
+    // that are stored the same way, such as the Arabic "ئ" (ي plus a hamza).
     .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
+    // Arabic short-vowel marks are left out, as they usually are in URLs.
+    .replace(/[\u064b-\u065f\u0670]/g, "")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .slice(0, MAX_BASE_LENGTH)
     .replace(/^-+|-+$/g, "");
 
