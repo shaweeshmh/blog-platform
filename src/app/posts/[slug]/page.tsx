@@ -8,6 +8,7 @@ import { PostBody } from "@/features/posts/post-body";
 import { PostMeta } from "@/features/posts/post-meta";
 import { decodeSlug } from "@/lib/decode-slug";
 import { excerpt } from "@/lib/excerpt";
+import { readingTime } from "@/lib/reading-time";
 import { getPostComments, getPublishedPost } from "@/server/posts";
 
 type Props = PageProps<"/posts/[slug]">;
@@ -39,6 +40,7 @@ export default async function PostPage(props: Props) {
         <PostMeta
           author={post.author.name}
           createdAt={post.createdAt}
+          readingTime={readingTime(post.content)}
           className="mt-3"
         />
         <PostActions

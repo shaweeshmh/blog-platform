@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodeSlug } from "./decode-slug";
 import { excerpt } from "./excerpt";
 import { formatDate } from "./format-date";
+import { readingTime } from "./reading-time";
 
 describe("excerpt", () => {
   it("keeps short text as it is, on one line", () => {
@@ -18,6 +19,27 @@ describe("excerpt", () => {
 
   it("never cuts an emoji in half", () => {
     expect(excerpt("🎉🎉🎉", 2)).toBe("🎉🎉…");
+  });
+});
+
+describe("readingTime", () => {
+  const words = (count: number) => "word ".repeat(count);
+
+  it("takes a minute for every 200 words", () => {
+    expect(readingTime(words(400))).toBe(2);
+  });
+
+  it("rounds to the nearest minute", () => {
+    expect(readingTime(words(449))).toBe(2);
+    expect(readingTime(words(500))).toBe(3);
+  });
+
+  it("says a short post takes a minute, not zero", () => {
+    expect(readingTime("Just a few words.")).toBe(1);
+  });
+
+  it("counts words, not spaces or line breaks", () => {
+    expect(readingTime(`${"word  \n\n".repeat(400)}   `)).toBe(2);
   });
 });
 

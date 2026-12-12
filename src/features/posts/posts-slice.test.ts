@@ -121,7 +121,7 @@ describe("changing posts", () => {
     });
   });
 
-  it("updates the title and excerpt of an edited post", async () => {
+  it("updates the title, excerpt and reading time of an edited post", async () => {
     const fetchMock = mockFetch(
       Response.json({
         post: makePost(1, { title: "New title", content: "New content" }),
@@ -143,6 +143,7 @@ describe("changing posts", () => {
     expect(selectFeed(store.getState())[0]).toMatchObject({
       title: "New title",
       excerpt: "New content",
+      readingTime: 1,
     });
   });
 

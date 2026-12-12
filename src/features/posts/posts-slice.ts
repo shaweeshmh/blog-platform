@@ -134,8 +134,13 @@ export const postsSlice = createSlice({
         feedAdapter.addOne(state, toFeedPost(post));
       })
       .addCase(updatePost.fulfilled, (state, action) => {
-        const { id, title, excerpt } = toPostSummary(action.payload);
-        feedAdapter.updateOne(state, { id, changes: { title, excerpt } });
+        const { id, title, excerpt, readingTime } = toPostSummary(
+          action.payload,
+        );
+        feedAdapter.updateOne(state, {
+          id,
+          changes: { title, excerpt, readingTime },
+        });
       })
       .addCase(deletePost.fulfilled, (state, action) => {
         feedAdapter.removeOne(state, action.payload);
@@ -175,6 +180,7 @@ function toFeedPost({
   title,
   slug,
   excerpt,
+  readingTime,
   createdAt,
   author,
   likeCount,
@@ -185,6 +191,7 @@ function toFeedPost({
     title,
     slug,
     excerpt,
+    readingTime,
     createdAt: new Date(createdAt).toISOString(),
     author,
     likeCount,
