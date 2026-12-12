@@ -312,7 +312,7 @@ flowchart LR
   end
 ```
 
-Pull requests run the checks. Merging into `main` runs them again and then deploys. Vercel's own deployments from Git are turned off, so nothing reaches production without passing the checks.
+Pull requests run the checks, and a branch protection rule on `main` stops a pull request from being merged until they pass. Merging into `main` runs them again and then deploys. Vercel's own deployments from Git are turned off, so nothing reaches production without passing the checks. [CI/CD in action](ci-cd-demo.md) shows one change going through it, from a failing check to the live site.
 
 Migrations run before the build, because the build already reads posts and needs the new tables. The old version keeps serving requests until the new one replaces it, so a migration may only add things: removing a column takes two deployments, one that stops using it and one that drops it. The last step calls `/api/health`, which also queries the database, so a broken connection string fails the run instead of being found by a visitor.
 

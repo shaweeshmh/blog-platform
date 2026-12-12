@@ -8,7 +8,7 @@ If it doesn't load on mobile data, try Wi-Fi: some mobile networks block `*.verc
 
 Accounts, posts (reading, writing, editing, deleting), likes and comments. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
 
-How it's built and why: [System design](docs/system-design.md).
+How it's built and why: [System design](docs/system-design.md). The pipeline at work, from a failing check to the live site: [CI/CD in action](docs/ci-cd-demo.md).
 
 ## Stack
 
@@ -145,6 +145,8 @@ GitHub Actions deploys every push to `main`, but only once lint, the tests and t
 3. Upload that build and make it live (`vercel deploy --prebuilt --prod`).
 4. Call `/api/health` on the live site. It also queries the database, so a broken connection fails the run.
 
+`main` is protected: a pull request can only be merged once "Lint, test and build" has passed, and that applies to admins too. [CI/CD in action](docs/ci-cd-demo.md) follows one change through all of it, with screenshots, including a failing check that blocked the merge.
+
 Vercel's own deployments from Git are turned off in `vercel.json`, so this workflow is the only way code reaches production. Migrations run before the new version goes live, while the old one is still serving requests, so a migration must not remove anything the live version still uses.
 
 The app connects through Neon's pooled connection string, which suits serverless functions that open many short-lived connections. Migrations use the direct one.
@@ -157,6 +159,7 @@ The app connects through Neon's pooled connection string, which suits serverless
 4. **GitHub:** under the repository's Settings, Secrets and variables, Actions, add:
    - the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the last two are `orgId` and `projectId` in `.vercel/project.json`), and `DIRECT_DATABASE_URL` (the direct connection string)
    - the variable `PRODUCTION_URL`, the site's address, such as `https://blog-platform.vercel.app`
+5. **Branch protection:** under Settings, Branches, add a rule for `main` that requires the "Lint, test and build" status check, and tick "Do not allow bypassing the above settings".
 
 The next push to `main` deploys. Runs and their deployments show under the repository's Actions tab and in the Deployments list on its main page.
 
@@ -188,7 +191,7 @@ Database tests run against a separate `blog_test` database, which is created and
 ## Project structure
 
 ```
-docs/             system design
+docs/             system design, and CI/CD in action with screenshots
 prisma/           schema and migrations
 src/app/          pages and API route handlers
 src/components/   shared UI: form fields, buttons, the site header
