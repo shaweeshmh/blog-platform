@@ -11,6 +11,7 @@
   --on-brand: #ffffff;
   --love: #e0364a;
   --danger: #c8283c;
+  --on-danger: #ffffff;
   --bone: #e8efed;
   --brush: #9ee0d1;
   --bone-shine: #f7faf9;
@@ -28,6 +29,7 @@
     --on-brand: #06201b;
     --love: #ff6b7c;
     --danger: #ff7083;
+    --on-danger: #2a0509;
     --bone: #1a2725;
     --brush: #1d6b5c;
     --bone-shine: #283a37;
@@ -45,8 +47,34 @@
   --color-on-brand: var(--on-brand);
   --color-love: var(--love);
   --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
   --color-brush: var(--brush);
   --font-sans: var(--font-figtree);
+}
+
+/* Avatars are pale in both themes, so these don't change in dark mode. */
+@theme {
+  --color-avatar-peach: #ffd9a8;
+  --color-avatar-peach-ink: #7a3d00;
+  --color-avatar-mint: #c9ecdf;
+  --color-avatar-mint-ink: #0b5446;
+  --color-avatar-sky: #d6e4ff;
+  --color-avatar-sky-ink: #1d3f8f;
+  --color-avatar-rose: #f8d3e0;
+  --color-avatar-rose-ink: #8a1f4a;
+  --color-avatar-lilac: #e6dcff;
+  --color-avatar-lilac-ink: #4b2a99;
+  --color-avatar-lemon: #fff1a8;
+  --color-avatar-lemon-ink: #6b5400;
+
+  /* Excerpts and comments: a little smaller than a post's own text. */
+  --text-reading: 1.0625rem;
+  --text-reading--line-height: 1.75rem;
+}
+
+/* The centred column every page sits in. */
+@utility page-column {
+  @apply mx-auto w-full max-w-3xl flex-1 px-4;
 }
 
 body {

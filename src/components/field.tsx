@@ -9,7 +9,7 @@ const looks = {
     "rounded-lg border border-transparent bg-line/50 px-3 py-2 text-base placeholder:text-muted focus:border-brand focus:bg-page focus:ring-3 focus:ring-brand/20 aria-invalid:border-danger",
   /** Just the text on the page, for the post editor. A line at the left
    * shows which field has focus. The text size is up to the caller. */
-  bare: "-ml-4.5 border-l-2 border-transparent bg-transparent pl-4 placeholder:text-muted/70 focus:border-brand aria-invalid:border-danger",
+  bare: "-ml-4.5 border-l-2 border-transparent bg-transparent pl-4 placeholder:text-muted focus:border-brand aria-invalid:border-danger",
 };
 
 export type ControlLook = keyof typeof looks;

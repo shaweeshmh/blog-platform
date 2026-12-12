@@ -16,7 +16,7 @@ export default function ErrorPage({ error, retry }: ErrorPageProps) {
   }, [error]);
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+    <main className="page-column py-12">
       <EmptyState
         illustration={<BrokenPencilIllustration />}
         heading="h1"

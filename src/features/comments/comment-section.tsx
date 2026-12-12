@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 import { buttonClasses } from "@/components/button";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { FormAlert } from "@/components/form-alert";
-import { Menu, menuItemClasses } from "@/components/menu";
+import { menuItemClasses, MoreMenu } from "@/components/menu";
+import { TextLink } from "@/components/text-link";
 import {
   selectCurrentUser,
   selectSessionLoaded,
@@ -71,12 +71,11 @@ export function CommentSection({ post, initialPage }: CommentSectionProps) {
             <CommentForm postId={post.id} userName={user.name} />
           ) : (
             <p className="text-muted">
-              <Link
+              <TextLink
                 href={`/login?next=${encodeURIComponent(`/posts/${post.slug}`)}`}
-                className="font-bold text-brand underline-offset-4 hover:underline"
               >
                 Log in
-              </Link>{" "}
+              </TextLink>{" "}
               to comment.
             </p>
           )}
@@ -107,7 +106,7 @@ export function CommentSection({ post, initialPage }: CommentSectionProps) {
               </div>
               <p
                 dir="auto"
-                className="mt-3 text-[17px]/7 wrap-break-word whitespace-pre-line"
+                className="mt-3 text-reading wrap-break-word whitespace-pre-line"
               >
                 {comment.content}
               </p>
@@ -146,23 +145,13 @@ function CommentMenu({
   onDelete: () => Promise<unknown>;
 }) {
   return (
-    <Menu
-      label={`Options for comment by ${authorName}`}
-      icon={
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-current">
-          <circle cx="5" cy="12" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="19" cy="12" r="2" />
-        </svg>
-      }
-      buttonClassName="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-brand-soft hover:text-fg aria-expanded:bg-brand-soft aria-expanded:text-fg"
-    >
+    <MoreMenu label={`Options for comment by ${authorName}`}>
       <ConfirmDelete
         question="Delete this comment?"
         label={`Delete comment by ${authorName}`}
-        buttonClassName={`${menuItemClasses} text-danger hover:bg-danger/10`}
+        buttonClassName={menuItemClasses("danger")}
         onConfirm={onDelete}
       />
-    </Menu>
+    </MoreMenu>
   );
 }

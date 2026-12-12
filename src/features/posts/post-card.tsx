@@ -27,7 +27,7 @@ export function PostCard({ post }: { post: PostSummary }) {
           {post.title}
         </Link>
       </h2>
-      <p dir="auto" className="mt-2 text-[17px]/7 wrap-break-word text-muted">
+      <p dir="auto" className="mt-2 text-reading wrap-break-word text-muted">
         {post.excerpt}
       </p>
       <div className="mt-4 flex items-center gap-5">

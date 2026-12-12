@@ -5,7 +5,7 @@ import { NotFoundIllustration } from "@/components/illustrations";
 
 export default function PostNotFound() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+    <main className="page-column py-12">
       <EmptyState
         illustration={<NotFoundIllustration />}
         heading="h1"

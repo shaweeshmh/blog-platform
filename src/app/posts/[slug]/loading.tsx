@@ -2,7 +2,7 @@
 // comments bar, then a few paragraphs.
 export default function PostLoading() {
   return (
-    <main role="status" className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+    <main role="status" className="page-column py-12">
       <span className="sr-only">Loading post</span>
       <div className="h-4 w-32 skeleton rounded" />
       <div className="mt-8 space-y-3">

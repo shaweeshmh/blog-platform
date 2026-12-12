@@ -105,7 +105,7 @@ function LogoutButton() {
         type="button"
         onClick={handleClick}
         disabled={pending}
-        className={`${menuItemClasses} hover:bg-brand-soft disabled:opacity-60`}
+        className={`${menuItemClasses()} disabled:opacity-60`}
       >
         {pending ? <BusyLabel>Logging out</BusyLabel> : "Log out"}
       </button>

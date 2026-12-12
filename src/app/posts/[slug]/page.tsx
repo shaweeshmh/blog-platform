@@ -20,7 +20,7 @@ async function findPost({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const post = await findPost(props);
-  if (!post) return {};
+  if (!post) return { title: "Post not found" };
   return { title: post.title, description: excerpt(post.content, 160) };
 }
 
@@ -30,7 +30,7 @@ export default async function PostPage(props: Props) {
   const comments = await getPostComments(post.id);
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+    <main className="page-column py-12">
       <Link
         href="/"
         className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm font-bold text-muted transition-colors hover:text-fg"

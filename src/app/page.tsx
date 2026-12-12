@@ -9,7 +9,7 @@ import { getLatestPosts } from "@/server/posts";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
+    <main className="page-column py-8 sm:py-12">
       <section className="rounded-3xl bg-brand-soft px-6 py-10 sm:px-12 sm:py-14">
         <h1 className="max-w-lg text-4xl/tight font-extrabold tracking-tight sm:text-5xl/tight">
           <span className="block">Write something.</span>{" "}
