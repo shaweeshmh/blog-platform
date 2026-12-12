@@ -325,6 +325,7 @@ Migrations run before the build, because the build already reads posts and needs
 - **No rate limiting.** Login and registration can be tried without limit. Next: a limit per IP address and per account, kept in a shared store such as Redis, since serverless instances don't share memory.
 - **No email verification or password reset.** Next: hashed, expiring one-time tokens sent by email.
 - **Unknown post pages answer `200`.** They show the "not found" page and are marked `noindex`, but the status code is sent before the page knows the post is missing, because it's already streaming. Next: look the post up before streaming starts.
+- **The Docker image isn't built in CI.** A change could break it without any check failing. Next: build the image as part of the pull request checks.
 - **No preview deployments.** Pull requests are tested but not deployed. Next: a Vercel preview for each pull request, with its own Neon database branch.
 - **Listeners run in process.** Fine for clearing the cache. Slow work or work that must not be lost, like emails or search indexing, would go through a queue.
 - **Growing traffic.** Reads mostly come from the cache, and writes go to a single Postgres database. Next: read replicas, full-text search in Postgres, and images in object storage once posts can have them.

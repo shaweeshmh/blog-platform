@@ -10,6 +10,13 @@ Accounts, posts (reading, writing, editing, deleting), likes and comments. Every
 
 How it's built and why: [System design](docs/system-design.md). The pipeline at work, from a failing check to the live site: [CI/CD in action](docs/ci-cd-demo.md).
 
+## Beyond the brief
+
+- **Responsive design:** every page is laid out for phones as well as desktops.
+- **Serverless:** on Vercel, every API route runs as a serverless function (see [Deployment](#deployment)).
+- **Comments and likes** on every post, with their counts and the reading time on the home page (see [Pages](#pages)).
+- **Docker:** one command runs the whole app, database included (see [Running with Docker](#running-with-docker)).
+
 ## Stack
 
 - Next.js 16 (App Router), React 19, TypeScript
@@ -171,6 +178,8 @@ npm run test:unit    # only the tests that don't touch the database
 ```
 
 There are three kinds of test: unit tests (plain functions and the Redux slices), component tests (forms, lists and menus rendered in jsdom with React Testing Library) and database tests (API routes and services against a real Postgres).
+
+CI runs them with coverage (`npm run test:coverage`) and fails if lines, functions, branches or statements drop below 80%. The code is currently at about 98% of lines and 92% of branches.
 
 Database tests run against a separate `blog_test` database, which is created and migrated automatically and emptied before each test. Set `TEST_DATABASE_URL` to use a different one; its name must end in `_test`.
 
