@@ -11,12 +11,33 @@ import { PostMeta } from "@/features/posts/post-meta";
 import { decodeSlug } from "@/lib/decode-slug";
 import { excerpt } from "@/lib/excerpt";
 import { readingTime } from "@/lib/reading-time";
-import { getPostComments, getPublishedPost } from "@/server/posts";
+import {
+  getLatestPosts,
+  getPostComments,
+  getPublishedPost,
+} from "@/server/posts";
 
 type Props = PageProps<"/posts/[slug]">;
 
+// Next needs at least one slug to build. A Docker image is built without a
+// database and a new site has no posts, so those builds get this one, which
+// is never looked up and shows "not found".
+const NO_POSTS_YET = "_";
+
+// The newest posts are built with the site. Any other post is built on its
+// first visit, with the skeleton shown meanwhile. Either way the finished page
+// is stored and served to everyone until the post or its comments change.
+export async function generateStaticParams() {
+  if (process.env.SELF_HOSTED === "1") return [{ slug: NO_POSTS_YET }];
+  const { posts } = await getLatestPosts();
+  if (posts.length === 0) return [{ slug: NO_POSTS_YET }];
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
 async function findPost({ params }: Props) {
-  return getPublishedPost(decodeSlug((await params).slug));
+  const slug = decodeSlug((await params).slug);
+  if (slug === NO_POSTS_YET) return null;
+  return getPublishedPost(slug);
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

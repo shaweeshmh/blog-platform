@@ -53,7 +53,7 @@ After pulling a change that adds a migration, run `npm run db:migrate` again and
 
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
 
-`npm run build` also needs the database running, because the post lists are prerendered at build time.
+`npm run build` also needs the database running, because the post lists and the newest posts' pages are prerendered at build time.
 
 ## Running with Docker
 
@@ -67,7 +67,7 @@ Then open http://localhost:3000. Use `localhost` rather than your computer's net
 
 This starts three containers: Postgres, a one-off job that applies the migrations, and the app itself, built from the `Dockerfile` as a standalone Next.js server that runs as a non-root user. The app gets its own database, `blog_app`, so it never mixes with the development data. Without `--profile app`, `docker compose up` still starts only the database, for development.
 
-The image is built once and can then run against any database, so it doesn't bake the post lists into the home and category pages at build time like the Vercel build does: the lists are rendered on request, still from the cache (see `waitForRequestIfSelfHosted` in `src/server/posts/cache.ts`). That also means building the image doesn't need a database.
+The image is built once and can then run against any database, so it doesn't bake the post lists into the home and category pages at build time like the Vercel build does: the lists are rendered on request, still from the cache (see `waitForRequestIfSelfHosted` in `src/server/posts/cache.ts`), and post pages are built on their first visit. That also means building the image doesn't need a database.
 
 ## Pages
 
@@ -93,7 +93,7 @@ Signed-in users can comment on a post, in plain text up to 2,000 characters. Com
 
 ### Caching
 
-Post pages are cached and only rebuilt when a post changes. The post lists (the home page and each category's page) are prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached lists and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The category lists share one cache tag with the home page's, so a post moving to another category leaves both lists right. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
+Post pages are cached and only rebuilt when a post changes. The post lists (the home page and each category's page) and the pages of the newest 10 posts are prerendered at build time. Any other post page is built on its first visit, with a skeleton shown meanwhile, and stored for everyone after it. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached lists and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The category lists share one cache tag with the home page's, so a post moving to another category leaves both lists right. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
 
 Likes are handled differently. The home page's like counts are part of its cached list, but a like refreshes that list in the background: the next visitor still gets the cached list while a new one is built, and the visitor after them sees the new count. A count that's a moment old is fine, unlike an edited title. Whether you liked a post depends on who's asking, so the post page loads that in the browser, along with the current count, and the cached page stays the same for everyone.
 
