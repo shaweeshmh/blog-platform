@@ -1,6 +1,7 @@
 export type PostChange =
   | { type: "created" | "updated" | "deleted"; slug: string }
-  | { type: "liked" | "unliked"; postId: string };
+  | { type: "liked" | "unliked"; postId: string }
+  | { type: "commented" | "comment-deleted"; postId: string };
 
 type Listener = (change: PostChange) => void;
 

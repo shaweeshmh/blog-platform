@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CommentSection } from "@/features/comments/comment-section";
 import { LikeButton } from "@/features/likes/like-button";
 import { PostActions } from "@/features/posts/post-actions";
 import { PostBody } from "@/features/posts/post-body";
 import { PostMeta } from "@/features/posts/post-meta";
 import { decodeSlug } from "@/lib/decode-slug";
 import { excerpt } from "@/lib/excerpt";
-import { getPublishedPost } from "@/server/posts";
+import { getPostComments, getPublishedPost } from "@/server/posts";
 
 type Props = PageProps<"/posts/[slug]">;
 
@@ -24,6 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function PostPage(props: Props) {
   const post = await findPost(props);
   if (!post) notFound();
+  const { comments, nextCursor } = await getPostComments(post.id);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
@@ -49,6 +51,11 @@ export default async function PostPage(props: Props) {
           <LikeButton post={{ id: post.id, slug: post.slug }} />
         </footer>
       </article>
+      <CommentSection
+        post={{ id: post.id, slug: post.slug, authorId: post.author.id }}
+        initialComments={comments}
+        initialCursor={nextCursor}
+      />
       <Link
         href="/"
         className="mt-12 inline-block text-sm text-zinc-600 hover:underline dark:text-zinc-400"

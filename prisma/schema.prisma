@@ -18,6 +18,7 @@ model User {
   posts    Post[]
   sessions Session[]
   likes    Like[]
+  comments Comment[]
 }
 
 model Session {
@@ -41,8 +42,9 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  likes  Like[]
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes    Like[]
+  comments Comment[]
 
   @@index([authorId])
   @@index([createdAt])
@@ -61,4 +63,20 @@ model Like {
   @@id([userId, postId])
   // The primary key starts with userId, so it can't help count a post's likes.
   @@index([postId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  postId    String
+  authorId  String
+  createdAt DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // The same order the comments are listed in, so a post's comments are read
+  // straight from the index, already sorted.
+  @@index([postId, createdAt, id])
+  @@index([authorId])
 }

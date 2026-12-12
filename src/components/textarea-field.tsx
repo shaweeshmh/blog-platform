@@ -12,6 +12,7 @@ export function TextareaField({
   label,
   hint,
   error,
+  className = "min-h-80",
   ...textareaProps
 }: TextareaFieldProps) {
   return (
@@ -19,7 +20,7 @@ export function TextareaField({
       {(control) => (
         <textarea
           {...control}
-          className={`${controlClasses} min-h-80 resize-y leading-relaxed`}
+          className={`${controlClasses} resize-y leading-relaxed ${className}`}
           {...textareaProps}
         />
       )}
