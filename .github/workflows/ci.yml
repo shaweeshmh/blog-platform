@@ -54,3 +54,57 @@ jobs:
       - name: Create the build database
         run: npx prisma migrate deploy
       - run: npm run build
+
+  deploy:
+    name: Deploy to production
+    # Only for main, and only once every check above has passed.
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Shows up under Deployments on GitHub, with a link to the live site.
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm install --global vercel@69
+
+      # Before the build, because the build already reads posts and needs the
+      # new tables. The version that's still live keeps running against the
+      # new schema until it's replaced, so a migration mustn't remove anything
+      # it uses.
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+
+      - name: Build
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      # The health check also reaches the database, so a wrong connection
+      # string fails the deploy here instead of being found by a visitor.
+      - name: Check the live site
+        run: >-
+          curl --fail --silent --show-error
+          --retry 5 --retry-delay 5 --retry-all-errors
+          "$PRODUCTION_URL/api/health"
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}

@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: accounts, posts (reading, writing, editing, deleting) and likes all work. Deployment is next.
+Work in progress: accounts, posts (reading, writing, editing, deleting) and likes all work. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
 
 ## Stack
 
@@ -96,6 +96,32 @@ Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=L
 The post list is paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
 
 Liking and unliking are idempotent: sending either twice has the same effect as sending it once. The database allows one like per user per post (the primary key is the pair), so two likes sent at the same moment still count once.
+
+## Deployment
+
+The app runs on [Vercel](https://vercel.com), where the API routes run as serverless functions, and the database is Postgres on [Neon](https://neon.tech). Both are in Frankfurt (`fra1` in `vercel.json`): every page talks to the database, so the distance between the two matters more than the distance to the visitor.
+
+GitHub Actions deploys every push to `main`, but only once lint, the tests and the build have passed (`.github/workflows/ci.yml`):
+
+1. Apply new migrations to the production database with `prisma migrate deploy`.
+2. Build with the production settings stored in Vercel (`vercel pull`, `vercel build`).
+3. Upload that build and make it live (`vercel deploy --prebuilt --prod`).
+4. Call `/api/health` on the live site. It also queries the database, so a broken connection fails the run.
+
+Vercel's own deployments from Git are turned off in `vercel.json`, so this workflow is the only way code reaches production. Migrations run before the new version goes live, while the old one is still serving requests, so a migration must not remove anything the live version still uses.
+
+The app connects through Neon's pooled connection string, which suits serverless functions that open many short-lived connections. Migrations use the direct one.
+
+### Setting it up
+
+1. **Neon:** create a project in AWS Frankfurt (`eu-central-1`) and copy two connection strings: the pooled one and the direct one.
+2. **Vercel:** run `npx vercel login`, then `npx vercel link` in the project folder. That creates the Vercel project and writes its ids to `.vercel/project.json`, which isn't committed. In the project's settings, add an environment variable `DATABASE_URL` for Production, set to the pooled connection string.
+3. **Vercel token:** create one under Account Settings, Tokens.
+4. **GitHub:** under the repository's Settings, Secrets and variables, Actions, add:
+   - the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the last two are `orgId` and `projectId` in `.vercel/project.json`), and `DIRECT_DATABASE_URL` (the direct connection string)
+   - the variable `PRODUCTION_URL`, the site's address, such as `https://blog-platform.vercel.app`
+
+The next push to `main` deploys. Runs and their deployments show under the repository's Actions tab and in the Deployments list on its main page.
 
 ## Tests
 
