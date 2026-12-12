@@ -47,9 +47,11 @@ export function invalidatePostCache(change: PostChange) {
       return;
     case "commented":
     case "comment-deleted":
-      // Not "max" here: someone who reloads right after commenting would get
-      // the old list, without their comment.
+      // Not "max" for the comments: someone who reloads right after
+      // commenting would get the old ones, without their comment. The post
+      // list only shows a count, which can be a moment old, like likes.
       revalidateTag(commentsTag(change.postId), { expire: 0 });
+      revalidateTag(LIST_TAG, "max");
       return;
     default:
       // expire: 0 means the next visitor gets fresh data, never the old

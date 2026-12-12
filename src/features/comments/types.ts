@@ -10,4 +10,5 @@ export type Comment = {
 export type CommentPage = {
   comments: Comment[];
   nextCursor: string | null;
+  total: number;
 };

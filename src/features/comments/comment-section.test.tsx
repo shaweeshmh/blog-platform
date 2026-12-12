@@ -48,8 +48,7 @@ function renderSection(
   return renderWithStore(
     <CommentSection
       post={post}
-      initialComments={comments}
-      initialCursor={nextCursor}
+      initialPage={{ comments, nextCursor, total: comments.length }}
     />,
     state,
   );

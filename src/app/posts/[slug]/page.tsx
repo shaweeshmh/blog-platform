@@ -25,7 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function PostPage(props: Props) {
   const post = await findPost(props);
   if (!post) notFound();
-  const { comments, nextCursor } = await getPostComments(post.id);
+  const comments = await getPostComments(post.id);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
@@ -53,8 +53,7 @@ export default async function PostPage(props: Props) {
       </article>
       <CommentSection
         post={{ id: post.id, slug: post.slug, authorId: post.author.id }}
-        initialComments={comments}
-        initialCursor={nextCursor}
+        initialPage={comments}
       />
       <Link
         href="/"

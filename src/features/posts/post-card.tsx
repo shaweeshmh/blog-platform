@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CommentCount } from "@/features/comments/comment-count";
 import { LikeCount } from "@/features/likes/like-count";
 import { PostMeta } from "./post-meta";
 import type { PostSummary } from "./types";
@@ -17,6 +18,7 @@ export function PostCard({ post }: { post: PostSummary }) {
       <div className="mt-1 flex flex-wrap items-center gap-x-3">
         <PostMeta author={post.author.name} createdAt={post.createdAt} />
         <LikeCount postId={post.id} count={post.likeCount} />
+        <CommentCount postId={post.id} count={post.commentCount} />
       </div>
       <p
         dir="auto"
