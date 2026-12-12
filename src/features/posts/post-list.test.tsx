@@ -27,6 +27,12 @@ describe("PostList", () => {
     expect(screen.getByText("Alice ·", { exact: false })).toBeInTheDocument();
   });
 
+  it("shows how long each post takes to read", () => {
+    renderList([{ ...makeSummary(1), readingTime: 4 }], null);
+
+    expect(screen.getByRole("article")).toHaveTextContent("4 min read");
+  });
+
   it("shows how many likes each post has", () => {
     renderList([makeSummary(1, 3), makeSummary(2, 1)], null);
 

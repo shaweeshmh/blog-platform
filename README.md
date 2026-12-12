@@ -63,7 +63,7 @@ The image is built once and can then run against any database, so it doesn't bak
 
 | Path                 | Description                                                                     |
 | -------------------- | ------------------------------------------------------------------------------- |
-| `/`                  | Latest posts, 10 at a time, with "Load more"                                    |
+| `/`                  | Latest posts, 10 at a time, with "Load more" and each one's reading time        |
 | `/posts/[slug]`      | A single post, its likes and its comments. Its author also sees Edit and Delete |
 | `/posts/new`         | Write a post. Signed-out visitors are sent to log in first                      |
 | `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page                    |
@@ -113,7 +113,7 @@ All endpoints accept and return JSON. Errors use one shape:
 | POST   | `/api/auth/login`         | -                      | Sign in. `{ email, password }`                                                                                                    |
 | POST   | `/api/auth/logout`        | -                      | End the current session                                                                                                           |
 | GET    | `/api/auth/me`            | -                      | The signed-in user, or `{ "user": null }`                                                                                         |
-| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt, like count and comment count. `?limit=` (1-50, default 10) and `?cursor=`                    |
+| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt, reading time, like count and comment count. `?limit=` (1-50, default 10) and `?cursor=`      |
 | POST   | `/api/posts`              | Yes                    | Create a post. `{ title, content }`                                                                                               |
 | GET    | `/api/posts/:id`          | -                      | One post with its full content                                                                                                    |
 | PATCH  | `/api/posts/:id`          | Author                 | Edit a post. `{ title?, content? }`                                                                                               |

@@ -16,7 +16,11 @@ export function PostCard({ post }: { post: PostSummary }) {
         </Link>
       </h2>
       <div className="mt-1 flex flex-wrap items-center gap-x-3">
-        <PostMeta author={post.author.name} createdAt={post.createdAt} />
+        <PostMeta
+          author={post.author.name}
+          createdAt={post.createdAt}
+          readingTime={post.readingTime}
+        />
         <LikeCount postId={post.id} count={post.likeCount} />
         <CommentCount postId={post.id} count={post.commentCount} />
       </div>

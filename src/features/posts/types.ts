@@ -5,6 +5,8 @@ export type PostSummary = {
   title: string;
   slug: string;
   excerpt: string;
+  /** In minutes. */
+  readingTime: number;
   createdAt: Date | string;
   author: { id: string; name: string };
   likeCount: number;
