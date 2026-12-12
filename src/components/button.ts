@@ -5,7 +5,7 @@ const variants = {
   primary: "bg-brand text-on-brand hover:bg-brand-strong",
   secondary: "border border-line hover:border-muted",
   ghost: "hover:bg-brand-soft",
-  danger: "bg-danger text-white hover:bg-danger/85",
+  danger: "bg-danger text-on-danger hover:bg-danger/85",
 };
 
 const sizes = {

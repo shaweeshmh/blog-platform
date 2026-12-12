@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { Menu, menuItemClasses } from "@/components/menu";
+import { menuItemClasses, MoreMenu } from "@/components/menu";
 import { selectCurrentUser } from "@/features/auth/auth-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { deletePost } from "./posts-slice";
@@ -26,25 +26,12 @@ export function PostActions({ post }: PostActionsProps) {
 // middle of the post.
 function PostMenu({ post }: PostActionsProps) {
   return (
-    <Menu
-      label="Post options"
-      icon={
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-current">
-          <circle cx="5" cy="12" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="19" cy="12" r="2" />
-        </svg>
-      }
-      buttonClassName="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-brand-soft hover:text-fg aria-expanded:bg-brand-soft aria-expanded:text-fg"
-    >
-      <Link
-        href={`/posts/${post.slug}/edit`}
-        className={`${menuItemClasses} hover:bg-brand-soft`}
-      >
+    <MoreMenu label="Post options">
+      <Link href={`/posts/${post.slug}/edit`} className={menuItemClasses()}>
         Edit
       </Link>
       <DeletePostButton postId={post.id} />
-    </Menu>
+    </MoreMenu>
   );
 }
 
@@ -56,7 +43,7 @@ function DeletePostButton({ postId }: { postId: string }) {
     <ConfirmDelete
       question="Delete this post?"
       label="Delete post"
-      buttonClassName={`${menuItemClasses} text-danger hover:bg-danger/10`}
+      buttonClassName={menuItemClasses("danger")}
       onConfirm={async () => {
         await dispatch(deletePost(postId)).unwrap();
         // replace, so Back doesn't lead to the post that's gone.

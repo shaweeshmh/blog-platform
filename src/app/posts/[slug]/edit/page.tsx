@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function EditPostPage({ params }: Props) {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16">
+    <main className="page-column pb-16">
       {/* The form brings its own heading, in the bar with Publish. */}
       <Suspense fallback={<PostFormSkeleton />}>
         <EditPostForm params={params} />

@@ -13,6 +13,7 @@ How it's built and why: [System design](docs/system-design.md). The pipeline at 
 ## Beyond the brief
 
 - **Responsive design:** every page is laid out for phones as well as desktops.
+- **Dark mode:** the site follows the device's light or dark setting.
 - **Serverless:** on Vercel, every API route runs as a serverless function (see [Deployment](#deployment)).
 - **Comments and likes** on every post, with their counts and the reading time on the home page (see [Pages](#pages)).
 - **Docker:** one command runs the whole app, database included (see [Running with Docker](#running-with-docker)).
@@ -203,7 +204,7 @@ Database tests run against a separate `blog_test` database, which is created and
 docs/             system design, and CI/CD in action with screenshots
 prisma/           schema and migrations
 src/app/          pages and API route handlers
-src/components/   shared UI: form fields, buttons, the site header
+src/components/   shared UI: form fields, buttons, menus, the site header
 src/features/     one folder per feature, with its Redux slice, components and tests
 src/store/        the Redux store and typed hooks
 src/lib/          code shared by the browser and the server, such as validation schemas

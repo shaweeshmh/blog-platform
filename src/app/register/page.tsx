@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { TextLink } from "@/components/text-link";
 import { AuthCard } from "@/features/auth/auth-card";
 import { RegisterForm } from "@/features/auth/register-form";
 
@@ -11,13 +11,7 @@ export default function RegisterPage() {
       title="Create an account"
       footer={
         <>
-          Already have one?{" "}
-          <Link
-            href="/login"
-            className="font-bold text-brand underline-offset-4 hover:underline"
-          >
-            Log in
-          </Link>
+          Already have one? <TextLink href="/login">Log in</TextLink>
         </>
       }
     >

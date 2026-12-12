@@ -2,8 +2,14 @@
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
-export const menuItemClasses =
-  "block w-full rounded-md px-3 py-2 text-left text-sm font-bold transition-colors";
+const menuItemTones = {
+  default: "hover:bg-brand-soft",
+  danger: "text-danger hover:bg-danger/10",
+};
+
+export function menuItemClasses(tone: keyof typeof menuItemTones = "default") {
+  return `block w-full rounded-md px-3 py-2 text-left text-sm font-bold transition-colors ${menuItemTones[tone]}`;
+}
 
 type MenuProps = {
   /** What screen readers call the button, since it only shows an icon. */
@@ -69,5 +75,30 @@ export function Menu({ label, icon, buttonClassName, children }: MenuProps) {
         </div>
       )}
     </div>
+  );
+}
+
+// The round "…" button that holds a post's or a comment's options.
+export function MoreMenu({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Menu
+      label={label}
+      icon={
+        <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-current">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
+      }
+      buttonClassName="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-brand-soft hover:text-fg aria-expanded:bg-brand-soft aria-expanded:text-fg"
+    >
+      {children}
+    </Menu>
   );
 }

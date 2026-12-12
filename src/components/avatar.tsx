@@ -1,10 +1,10 @@
 const colors = [
-  "bg-[#ffd9a8] text-[#7a3d00]",
-  "bg-[#c9ecdf] text-[#0b5446]",
-  "bg-[#d6e4ff] text-[#1d3f8f]",
-  "bg-[#f8d3e0] text-[#8a1f4a]",
-  "bg-[#e6dcff] text-[#4b2a99]",
-  "bg-[#fff1a8] text-[#6b5400]",
+  "bg-avatar-peach text-avatar-peach-ink",
+  "bg-avatar-mint text-avatar-mint-ink",
+  "bg-avatar-sky text-avatar-sky-ink",
+  "bg-avatar-rose text-avatar-rose-ink",
+  "bg-avatar-lilac text-avatar-lilac-ink",
+  "bg-avatar-lemon text-avatar-lemon-ink",
 ];
 
 const sizes = {
