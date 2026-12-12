@@ -14,6 +14,19 @@ describe("slugify", () => {
     expect(slugify("مرحبا بالعالم")).toBe("مرحبا-بالعالم");
   });
 
+  it("keeps Arabic letters with a hamza whole", () => {
+    expect(slugify("عن القراءة البطيئة")).toBe("عن-القراءة-البطيئة");
+    expect(slugify("أسئلة ومسؤولية")).toBe("أسئلة-ومسؤولية");
+  });
+
+  it("leaves out Arabic short-vowel marks", () => {
+    expect(slugify("مَرْحَبًا")).toBe("مرحبا");
+  });
+
+  it("keeps the vowel signs other scripts need", () => {
+    expect(slugify("नमस्ते दुनिया")).toBe("नमस्ते-दुनिया");
+  });
+
   it("trims dashes from both ends", () => {
     expect(slugify("  --Hello--  ")).toBe("hello");
   });
