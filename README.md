@@ -2,7 +2,11 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: accounts, posts (reading, writing, editing, deleting), likes and comments all work. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
+Live at **https://blog-platform-five-mocha.vercel.app**
+
+Accounts, posts (reading, writing, editing, deleting), likes and comments. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
+
+How it's built and why: [System design](docs/system-design.md).
 
 ## Stack
 
@@ -12,6 +16,14 @@ Work in progress: accounts, posts (reading, writing, editing, deleting), likes a
 - Zod for validation, shared by the forms and the API
 - Tailwind CSS
 - Vitest, React Testing Library, ESLint, Prettier, GitHub Actions
+
+## Design patterns
+
+- **Observer** (`src/server/posts/events.ts`): the posts service announces every change, such as a post edited or a comment added, and a listener clears the cached pages that change affects (`src/server/posts/cache.ts`). The service doesn't know about caching or Next.js, so it's tested on its own, and new reactions can subscribe without changing it.
+- **Decorator** (`src/server/api`): `withErrorHandling` and `withAuth` wrap API route handlers. Handlers just throw errors and receive the signed-in user, while the decorators give every endpoint the same error responses and the same session check.
+- **Singleton** (`src/server/db.ts`): one Prisma client per process, so reloads in development don't open a new pool of database connections each time.
+
+The [system design](docs/system-design.md#6-design-patterns) explains each one, the problem it solves and the alternatives.
 
 ## Getting started
 
@@ -160,6 +172,7 @@ Database tests run against a separate `blog_test` database, which is created and
 ## Project structure
 
 ```
+docs/             system design
 prisma/           schema and migrations
 src/app/          pages and API route handlers
 src/components/   shared UI: form fields, buttons, the site header
