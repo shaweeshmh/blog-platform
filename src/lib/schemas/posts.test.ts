@@ -13,23 +13,39 @@ function fieldErrors(result: z.ZodSafeParseResult<unknown>) {
 describe("createPostSchema", () => {
   it("trims the title and content", () => {
     expect(
-      createPostSchema.parse({ title: "  Hello  ", content: "\n Body \n" }),
-    ).toEqual({ title: "Hello", content: "Body" });
+      createPostSchema.parse({
+        title: "  Hello  ",
+        content: "\n Body \n",
+        category: "tech",
+      }),
+    ).toEqual({ title: "Hello", content: "Body", category: "tech" });
   });
 
-  it("requires a title and content, even if they are only spaces", () => {
+  it("requires a title, content and category, even if they are only spaces", () => {
     const result = createPostSchema.safeParse({ title: "   ", content: "" });
 
     expect(fieldErrors(result)).toEqual({
       title: ["Title is required"],
       content: ["Content is required"],
+      category: ["Choose a category"],
     });
+  });
+
+  it("only accepts the categories on the list", () => {
+    const result = createPostSchema.safeParse({
+      title: "Hello",
+      content: "Body",
+      category: "sports",
+    });
+
+    expect(fieldErrors(result)).toEqual({ category: ["Choose a category"] });
   });
 
   it("limits the title and content length", () => {
     const result = createPostSchema.safeParse({
       title: "a".repeat(121),
       content: "a".repeat(20_001),
+      category: "tech",
     });
 
     expect(fieldErrors(result)).toEqual({
@@ -43,10 +59,11 @@ describe("createPostSchema", () => {
       createPostSchema.parse({
         title: "Hello",
         content: "Body",
+        category: "tech",
         authorId: "someone-else",
         slug: "chosen-slug",
       }),
-    ).toEqual({ title: "Hello", content: "Body" });
+    ).toEqual({ title: "Hello", content: "Body", category: "tech" });
   });
 });
 
@@ -54,6 +71,12 @@ describe("updatePostSchema", () => {
   it("accepts a change to only one field", () => {
     expect(updatePostSchema.parse({ title: "New title" })).toEqual({
       title: "New title",
+    });
+  });
+
+  it("accepts moving a post to another category on its own", () => {
+    expect(updatePostSchema.parse({ category: "books" })).toEqual({
+      category: "books",
     });
   });
 
@@ -83,6 +106,16 @@ describe("listPostsQuerySchema", () => {
       limit: 5,
       cursor: "abc",
     });
+  });
+
+  it("can ask for one category", () => {
+    expect(listPostsQuerySchema.parse({ category: "food" })).toEqual({
+      limit: 10,
+      category: "food",
+    });
+    expect(listPostsQuerySchema.safeParse({ category: "Food" }).success).toBe(
+      false,
+    );
   });
 
   it.each(["0", "51", "2.5", "ten"])("rejects a limit of %s", (limit) => {

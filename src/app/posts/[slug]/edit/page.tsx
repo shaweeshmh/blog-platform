@@ -42,6 +42,7 @@ async function EditPostForm({ params }: Pick<Props, "params">) {
         slug: post.slug,
         title: post.title,
         content: post.content,
+        category: post.category,
       }}
     />
   );

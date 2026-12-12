@@ -13,6 +13,35 @@ function createAuthor(name = "Alice") {
 }
 
 describe("listPosts", () => {
+  it("pages through one category without mixing in the others", async () => {
+    const author = await createAuthor();
+    const categories = ["food", "tech", "food", "food"] as const;
+    for (const [i, category] of categories.entries()) {
+      await db.post.create({
+        data: {
+          title: `Post ${i}`,
+          slug: `post-${i}`,
+          content: "Body",
+          category,
+          authorId: author.id,
+          createdAt: new Date(Date.UTC(2026, 11, 1, 10, i)),
+        },
+      });
+    }
+
+    const first = await listPosts({ limit: 2, category: "food" });
+    const second = await listPosts({
+      limit: 2,
+      category: "food",
+      cursor: first.nextCursor ?? undefined,
+    });
+
+    expect([...first.posts, ...second.posts].map((post) => post.title)).toEqual(
+      ["Post 3", "Post 2", "Post 0"],
+    );
+    expect(second.nextCursor).toBeNull();
+  });
+
   it("pages through posts created at the same moment without skipping or repeating any", async () => {
     const author = await createAuthor();
     const createdAt = new Date("2026-12-01T10:00:00Z");
@@ -40,7 +69,11 @@ describe("listPosts", () => {
 
   it("returns an empty page for a cursor that doesn't exist", async () => {
     const author = await createAuthor();
-    await createPost(author.id, { title: "Hello", content: "Body" });
+    await createPost(author.id, {
+      category: "tech",
+      title: "Hello",
+      content: "Body",
+    });
 
     expect(await listPosts({ limit: 10, cursor: "missing" })).toEqual({
       posts: [],
@@ -51,6 +84,7 @@ describe("listPosts", () => {
   it("shortens long content into a one-line excerpt", async () => {
     const author = await createAuthor();
     await createPost(author.id, {
+      category: "tech",
       title: "Long",
       content: `First line\n\nSecond line ${"word ".repeat(100)}`,
     });
@@ -68,8 +102,16 @@ describe("listPosts", () => {
   it("counts each post's likes", async () => {
     const alice = await createAuthor("Alice");
     const bob = await createAuthor("Bob");
-    const liked = await createPost(alice.id, { title: "Liked", content: "A" });
-    await createPost(alice.id, { title: "Not liked", content: "B" });
+    const liked = await createPost(alice.id, {
+      category: "tech",
+      title: "Liked",
+      content: "A",
+    });
+    await createPost(alice.id, {
+      category: "tech",
+      title: "Not liked",
+      content: "B",
+    });
     await db.like.createMany({
       data: [
         { postId: liked.id, userId: alice.id },
@@ -89,10 +131,15 @@ describe("listPosts", () => {
   it("counts each post's comments", async () => {
     const alice = await createAuthor("Alice");
     const discussed = await createPost(alice.id, {
+      category: "tech",
       title: "Discussed",
       content: "A",
     });
-    await createPost(alice.id, { title: "Quiet", content: "B" });
+    await createPost(alice.id, {
+      category: "tech",
+      title: "Quiet",
+      content: "B",
+    });
     await db.comment.createMany({
       data: ["First", "Second", "Third"].map((content) => ({
         content,
@@ -120,8 +167,16 @@ describe("createPost", () => {
   it("gives posts with the same title different slugs", async () => {
     const author = await createAuthor();
 
-    const first = await createPost(author.id, { title: "Hi", content: "A" });
-    const second = await createPost(author.id, { title: "Hi", content: "B" });
+    const first = await createPost(author.id, {
+      category: "tech",
+      title: "Hi",
+      content: "A",
+    });
+    const second = await createPost(author.id, {
+      category: "tech",
+      title: "Hi",
+      content: "B",
+    });
 
     expect(first.slug).not.toBe(second.slug);
   });
@@ -130,7 +185,11 @@ describe("createPost", () => {
 describe("deleting a user", () => {
   it("deletes their posts too", async () => {
     const author = await createAuthor();
-    await createPost(author.id, { title: "Hello", content: "Body" });
+    await createPost(author.id, {
+      category: "tech",
+      title: "Hello",
+      content: "Body",
+    });
 
     await db.user.delete({ where: { id: author.id } });
 

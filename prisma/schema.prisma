@@ -33,11 +33,25 @@ model Session {
   @@index([userId])
 }
 
+/// The same values as CATEGORY_SLUGS in src/lib/categories.ts. A test checks
+/// they match.
+enum Category {
+  tech
+  food
+  travel
+  books
+  life
+}
+
 model Post {
   id        String   @id @default(cuid())
   title     String
   slug      String   @unique
   content   String
+  /// The default only covers posts written before categories existed, and the
+  /// old version of the app while a deploy finishes. The API asks for a
+  /// category on every new post.
+  category  Category @default(life)
   authorId  String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -48,6 +62,8 @@ model Post {
 
   @@index([authorId])
   @@index([createdAt])
+  // A category's page lists its posts newest first.
+  @@index([category, createdAt])
 }
 
 /// The primary key is what makes it one like per user per post, even when two

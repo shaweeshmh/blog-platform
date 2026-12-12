@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CommentCount } from "@/features/comments/comment-count";
 import { CommentSection } from "@/features/comments/comment-section";
 import { LikeButton } from "@/features/likes/like-button";
+import { CategoryLink } from "@/features/posts/category-link";
 import { PostActions } from "@/features/posts/post-actions";
 import { PostBody } from "@/features/posts/post-body";
 import { PostMeta } from "@/features/posts/post-meta";
@@ -48,9 +49,10 @@ export default async function PostPage(props: Props) {
         Back to all posts
       </Link>
       <article className="mt-6">
+        <CategoryLink category={post.category} />
         <h1
           dir="auto"
-          className="text-3xl/tight font-extrabold tracking-tight wrap-break-word sm:text-4xl/tight"
+          className="mt-3 text-3xl/tight font-extrabold tracking-tight wrap-break-word sm:text-4xl/tight"
         >
           {post.title}
         </h1>

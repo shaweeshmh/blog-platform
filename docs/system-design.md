@@ -6,7 +6,7 @@ Live site: https://blog-platform-five-mocha.vercel.app
 
 ## 1. Overview
 
-Anyone can browse the posts and read them. After registering or logging in, users can write posts, edit and delete their own, like posts and comment on them. The author of a post can also delete comments on it.
+Anyone can browse the posts and read them. After registering or logging in, users can write posts, edit and delete their own, like posts and comment on them. Every post is filed under a category, and each category has its own page. The author of a post can also delete comments on it.
 
 It's one Next.js application: the pages and the REST API are deployed together to Vercel, and the data is in PostgreSQL on Neon. GitHub Actions checks every change and deploys `main`.
 
@@ -54,7 +54,7 @@ Pages don't call the API. They read through cached functions, so most page views
 | Route decorators | `src/server/api`                         | `withErrorHandling` turns errors into JSON responses; `withAuth` rejects anonymous requests and passes on the user. |
 | Services         | `src/server/posts`, `src/server/auth`    | The rules, and every database query.                                                                                |
 | Events and cache | `src/server/posts/events.ts`, `cache.ts` | Services announce changes; a listener clears the cached data they affect.                                           |
-| Redux store      | `src/store`, `src/features/*/*-slice.ts` | Browser state: the session, the post list, likes and comment threads. Thunks call the API.                          |
+| Redux store      | `src/store`, `src/features/*/*-slice.ts` | Browser state: the session, the post lists, likes and comment threads. Thunks call the API.                         |
 | Shared code      | `src/lib`                                | Zod schemas and helpers used by both the browser and the server.                                                    |
 | Database client  | `src/server/db.ts`                       | The single Prisma client.                                                                                           |
 
@@ -87,6 +87,7 @@ erDiagram
     string slug UK
     string title
     string content
+    enum category "tech, food, travel, books or life"
     string authorId FK
     datetime createdAt
   }
@@ -108,9 +109,10 @@ PostgreSQL fits because the data is relational: users have posts, posts have lik
 - **Unique email.** Registering doesn't ask "does this email exist?" first, since two sign-ups at once could both pass that check. The unique index decides, and the losing request gets a `409`.
 - **Unique slug.** A slug is the title plus a random suffix (`hello-world-3f9a1c2e`), so it's unique without a lookup. It stays the same when the title is edited, so shared links keep working.
 - **One like per user per post.** The primary key of `Like` is the pair `(userId, postId)`, and likes are inserted with `ON CONFLICT DO NOTHING`, so a double click or a retried request still counts once.
+- **A known category.** `category` is a Postgres enum, so the database refuses any other value. The browser can't import the database's list, so `src/lib/categories.ts` has its own, and a test checks the two match. The migration gave posts written before categories existed the default, Life, which also keeps the previous version of the app working while a deploy finishes. The API still requires a category on every new post.
 - **Cascading deletes.** Deleting a user or a post removes their sessions, posts, likes and comments.
 
-Every index matches a query. `Post(createdAt)` serves the newest-first list. `Like(postId)` counts a post's likes, since the primary key starts with `userId` and can't help there. `Comment(postId, createdAt, id)` is the exact order comments are listed in, so Postgres reads them straight from the index, already sorted. Postgres doesn't index foreign keys by itself, so the columns that find a user's rows have their own indexes, which keeps deleting a user fast.
+Every index matches a query. `Post(createdAt)` serves the newest-first list, and `Post(category, createdAt)` a category's list. `Like(postId)` counts a post's likes, since the primary key starts with `userId` and can't help there. `Comment(postId, createdAt, id)` is the exact order comments are listed in, so Postgres reads them straight from the index, already sorted. Postgres doesn't index foreign keys by itself, so the columns that find a user's rows have their own indexes, which keeps deleting a user fast.
 
 Schema changes are Prisma migrations in `prisma/migrations`, applied by the pipeline before each deployment.
 
@@ -118,9 +120,9 @@ Schema changes are Prisma migrations in `prisma/migrations`, applied by the pipe
 
 ### Reading posts
 
-1. On Vercel the home page is prerendered at build time. It reads the newest 10 posts through a cached function, so visitors are served the stored copy. (The Docker image renders the list on request instead; see section 9.)
-2. The browser gets the HTML, and the list component hands the posts to Redux, which keeps the list for the whole visit.
-3. "Load more" calls `GET /api/posts?cursor=<id of the last post>`. A cursor continues after a known row instead of skipping rows with `OFFSET`, so it stays fast at any depth and never repeats a post when new ones are added meanwhile.
+1. On Vercel the home page and each category's page are prerendered at build time. They read the newest 10 posts (in that category) through a cached function, so visitors are served the stored copy. (The Docker image renders the lists on request instead; see section 9.)
+2. The browser gets the HTML, and the list component hands the posts to Redux, which keeps each list for the whole visit. The posts are stored once and shared by the lists, so an edited post changes everywhere. Each list remembers the oldest post it has loaded, and doesn't show older posts another list brought in until its own pages reach them, so it never skips the posts in between.
+3. "Load more" calls `GET /api/posts?cursor=<id of the last post>`, with `&category=<slug>` on a category's page. A cursor continues after a known row instead of skipping rows with `OFFSET`, so it stays fast at any depth and never repeats a post when new ones are added meanwhile.
 4. A post page is generated on its first visit and cached, including its first 20 comments. The parts that depend on who's looking (whether you liked it, the Edit and Delete buttons) are loaded in the browser, so the cached page is the same for everyone.
 
 ### Signing in
@@ -151,7 +153,7 @@ sequenceDiagram
   Service->>DB: UPDATE post WHERE id and authorId match
   DB-->>Service: the updated row
   Service->>Cache: notifyPostChange, type updated
-  Cache->>Cache: clear the post list and this post's page
+  Cache->>Cache: clear the post lists and this post's page
   Service-->>Route: the post
   Route-->>Store: 200 with the post
   Store->>Store: update the post in the list
@@ -237,12 +239,13 @@ The Redux store is the opposite case on purpose: `makeStore()` creates a store p
 | The UI calls the REST API through thunks, not Server Actions  | One API for any client, and post data lives in Redux as the brief asks                                         | The browser's page copies can't be cleared by an API call, so Redux and a refresh cover that |
 | Cached pages, cleared on change                               | Most reads never touch the database; changes show on the next request                                          | Invalidation rules to maintain (each one is tested)                                          |
 | Shared data cached, per-user data loaded in the browser       | The cached post page is the same for everyone                                                                  | The like button and the author's buttons appear after a short check                          |
+| A fixed list of categories, stored as a Postgres enum         | The database and the forms check it without a lookup, and there's nothing to administer                        | Adding a category takes a migration and a code change                                        |
 | Cursor pagination                                             | Fast at any depth, stable while new posts arrive                                                               | No jumping straight to page 7                                                                |
 | Ownership checked inside the query, `404` for others' content | No gap between check and write; doesn't reveal what exists                                                     | A `403` would be more explicit                                                               |
 | Posts and comments are plain text                             | React escapes it, so there's no HTML injection and no sanitizer to maintain                                    | No formatting, links or images in posts                                                      |
 | Zod schemas shared by the forms and the API                   | The same rules and messages on both sides, defined once                                                        | Schemas must stay safe to run in the browser                                                 |
 | Vercel and Neon, both in Frankfurt                            | No servers to manage; every page talks to the database, so the two are placed together                         | Deployment uses Vercel-specific commands                                                     |
-| Docker image renders the post list on request                 | It's built once and run against any database, so posts baked in at build time would be wrong                   | The Docker home page isn't served as static HTML                                             |
+| Docker image renders the post lists on request                | It's built once and run against any database, so posts baked in at build time would be wrong                   | The Docker home page isn't served as static HTML                                             |
 
 ## 8. Validation, errors and security
 
@@ -318,7 +321,7 @@ Migrations run before the build, because the build already reads posts and needs
 
 **Hosting.** Vercel runs the pages and the API, with each route handler as a serverless function. The database is Postgres on Neon. Both are in Frankfurt: every page reads from the database, so keeping them close matters more than being close to the visitor. Serverless functions open many short-lived connections, so the app connects through Neon's connection pooler, while migrations use a direct connection. Locally, Postgres runs in Docker with `docker compose`.
 
-**Docker.** `docker compose --profile app up --build` runs the whole app without Node.js: Postgres, a one-off container that applies the migrations, and the app, built by a multi-stage `Dockerfile` into a standalone Next.js server that runs as a non-root user (about 300 MB, with no source code or build tools). One difference from Vercel is deliberate. A Vercel deployment is built against the database it will serve, so baking the post list into the home page at build time is safe. A Docker image is built once and then run against any database, and a list baked into it would be wrong: an early version that did this showed "No posts yet" after a restart, with posts in the database. So in the image the list is rendered on request, still from the cache that post changes clear, and building the image needs no database.
+**Docker.** `docker compose --profile app up --build` runs the whole app without Node.js: Postgres, a one-off container that applies the migrations, and the app, built by a multi-stage `Dockerfile` into a standalone Next.js server that runs as a non-root user (about 300 MB, with no source code or build tools). One difference from Vercel is deliberate. A Vercel deployment is built against the database it will serve, so baking the post list into the home page at build time is safe. A Docker image is built once and then run against any database, and a list baked into it would be wrong: an early version that did this showed "No posts yet" after a restart, with posts in the database. So in the image the lists are rendered on request, still from the cache that post changes clear, and building the image needs no database.
 
 ## 10. Limitations and next steps
 

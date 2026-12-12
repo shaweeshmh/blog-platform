@@ -8,7 +8,12 @@ import { onPostChange } from "./events";
 // without touching the service.
 onPostChange(invalidatePostCache);
 
-export { getLatestPosts, getPostComments, getPublishedPost } from "./cache";
+export {
+  getLatestPosts,
+  getPostComments,
+  getPublishedPost,
+  waitForRequestIfSelfHosted,
+} from "./cache";
 export { createComment, deleteComment, listComments } from "./comments";
 export { getLikes, likePost, unlikePost } from "./likes";
 export {

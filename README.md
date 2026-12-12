@@ -16,6 +16,7 @@ How it's built and why: [System design](docs/system-design.md). The pipeline at 
 - **Dark mode:** the site follows the device's light or dark setting.
 - **Serverless:** on Vercel, every API route runs as a serverless function (see [Deployment](#deployment)).
 - **Comments and likes** on every post, with their counts and the reading time on the home page (see [Pages](#pages)).
+- **Categories:** every post is filed under one category, and each category has its own page (see [Pages](#pages)).
 - **Docker:** one command runs the whole app, database included (see [Running with Docker](#running-with-docker)).
 
 ## Stack
@@ -51,7 +52,7 @@ After pulling a change that adds a migration, run `npm run db:migrate` again and
 
 The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "ok" }` once the app can reach the database.
 
-`npm run build` also needs the database running, because the post list is prerendered at build time.
+`npm run build` also needs the database running, because the post lists are prerendered at build time.
 
 ## Running with Docker
 
@@ -65,18 +66,21 @@ Then open http://localhost:3000. Use `localhost` rather than your computer's net
 
 This starts three containers: Postgres, a one-off job that applies the migrations, and the app itself, built from the `Dockerfile` as a standalone Next.js server that runs as a non-root user. The app gets its own database, `blog_app`, so it never mixes with the development data. Without `--profile app`, `docker compose up` still starts only the database, for development.
 
-The image is built once and can then run against any database, so it doesn't bake the post list into the home page at build time like the Vercel build does: the list is rendered on request, still from the cache (see `src/app/page.tsx`). That also means building the image doesn't need a database.
+The image is built once and can then run against any database, so it doesn't bake the post lists into the home and category pages at build time like the Vercel build does: the lists are rendered on request, still from the cache (see `waitForRequestIfSelfHosted` in `src/server/posts/cache.ts`). That also means building the image doesn't need a database.
 
 ## Pages
 
 | Path                 | Description                                                                     |
 | -------------------- | ------------------------------------------------------------------------------- |
 | `/`                  | Latest posts, 10 at a time, with "Load more" and each one's reading time        |
+| `/categories/[slug]` | The latest posts in one category, paged the same way. Any other slug is a 404   |
 | `/posts/[slug]`      | A single post, its likes and its comments. Its author also sees Edit and Delete |
 | `/posts/new`         | Write a post. Signed-out visitors are sent to log in first                      |
 | `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page                    |
 | `/register`          | Create an account                                                               |
 | `/login`             | Log in. `?next=/some/path` returns there afterwards                             |
+
+Every post has one category, chosen in the editor from a fixed list: Tech, Food & Drink, Travel, Books and Life. It's shown on each card and above the post's title, and links to that category's page. A row of categories above the list switches between them.
 
 Posts are plain text: a blank line starts a new paragraph. The editor checks the same rules as the API before sending, sends only the fields that changed when editing, and asks before the tab is closed with unsaved text. Deleting asks for confirmation first.
 
@@ -88,7 +92,7 @@ Signed-in users can comment on a post, in plain text up to 2,000 characters. Com
 
 ### Caching
 
-Post pages are cached and only rebuilt when a post changes. The post list is prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached list and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
+Post pages are cached and only rebuilt when a post changes. The post lists (the home page and each category's page) are prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached lists and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The category lists share one cache tag with the home page's, so a post moving to another category leaves both lists right. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
 
 Likes are handled differently. The home page's like counts are part of its cached list, but a like refreshes that list in the background: the next visitor still gets the cached list while a new one is built, and the visitor after them sees the new count. A count that's a moment old is fine, unlike an edited title. Whether you liked a post depends on who's asking, so the post page loads that in the browser, along with the current count, and the cached page stays the same for everyone.
 
@@ -96,7 +100,7 @@ Comments are cached separately from the post, so a new comment doesn't clear the
 
 The browser keeps its own copies of pages it has visited or prefetched, and an API call can't clear them (only Server Actions can). Two things keep an author's own changes visible straight away:
 
-- Redux holds the post list for the whole visit (`src/features/posts/posts-slice.ts`). Creating, editing or deleting a post updates it directly, so the home page shows the change even when the browser's copy of it is a few minutes old. Pages loaded with "Load more" also survive going to a post and back.
+- Redux holds the post lists for the whole visit (`src/features/posts/posts-slice.ts`). The posts are stored once and shared by the home page's list and each category's, and each list keeps its own pages. Creating, editing or deleting a post updates them directly, so the lists show the change even when the browser's copy of a page is a few minutes old. Pages loaded with "Load more" also survive going to a post and back.
 - After saving, the editor calls `router.refresh()`, which fetches the post page again instead of showing the browser's copy.
 
 Next also keeps recently visited pages mounted but hidden, so Back can restore them. The editor uses that to keep an unsaved draft, and clears itself once a post is saved, so writing another post starts with an empty form.
@@ -115,26 +119,28 @@ All endpoints accept and return JSON. Errors use one shape:
 }
 ```
 
-| Method | Path                      | Auth                   | Description                                                                                                                       |
-| ------ | ------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register`      | -                      | Create an account and sign in. `{ name, email, password }`                                                                        |
-| POST   | `/api/auth/login`         | -                      | Sign in. `{ email, password }`                                                                                                    |
-| POST   | `/api/auth/logout`        | -                      | End the current session                                                                                                           |
-| GET    | `/api/auth/me`            | -                      | The signed-in user, or `{ "user": null }`                                                                                         |
-| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt, reading time, like count and comment count. `?limit=` (1-50, default 10) and `?cursor=`      |
-| POST   | `/api/posts`              | Yes                    | Create a post. `{ title, content }`                                                                                               |
-| GET    | `/api/posts/:id`          | -                      | One post with its full content                                                                                                    |
-| PATCH  | `/api/posts/:id`          | Author                 | Edit a post. `{ title?, content? }`                                                                                               |
-| DELETE | `/api/posts/:id`          | Author                 | Delete a post                                                                                                                     |
-| GET    | `/api/posts/:id/like`     | -                      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                                                          |
-| PUT    | `/api/posts/:id/like`     | Yes                    | Like a post. Returns the new `{ count, liked }`                                                                                   |
-| DELETE | `/api/posts/:id/like`     | Yes                    | Take the like back. Returns the new `{ count, liked }`                                                                            |
-| GET    | `/api/posts/:id/comments` | -                      | Oldest comments first, with their author, and `total` for all of the post's comments. `?limit=` (1-50, default 20) and `?cursor=` |
-| POST   | `/api/posts/:id/comments` | Yes                    | Comment on a post. `{ content }`                                                                                                  |
-| DELETE | `/api/comments/:id`       | Comment or post author | Delete a comment                                                                                                                  |
-| GET    | `/api/health`             | -                      | `200` when the database is reachable, `503` when it isn't                                                                         |
+| Method | Path                      | Auth                   | Description                                                                                                                                |
+| ------ | ------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/auth/register`      | -                      | Create an account and sign in. `{ name, email, password }`                                                                                 |
+| POST   | `/api/auth/login`         | -                      | Sign in. `{ email, password }`                                                                                                             |
+| POST   | `/api/auth/logout`        | -                      | End the current session                                                                                                                    |
+| GET    | `/api/auth/me`            | -                      | The signed-in user, or `{ "user": null }`                                                                                                  |
+| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt, reading time, like count and comment count. `?limit=` (1-50, default 10), `?cursor=` and `?category=` |
+| POST   | `/api/posts`              | Yes                    | Create a post. `{ title, content, category }`                                                                                              |
+| GET    | `/api/posts/:id`          | -                      | One post with its full content                                                                                                             |
+| PATCH  | `/api/posts/:id`          | Author                 | Edit a post. `{ title?, content?, category? }`                                                                                             |
+| DELETE | `/api/posts/:id`          | Author                 | Delete a post                                                                                                                              |
+| GET    | `/api/posts/:id/like`     | -                      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                                                                   |
+| PUT    | `/api/posts/:id/like`     | Yes                    | Like a post. Returns the new `{ count, liked }`                                                                                            |
+| DELETE | `/api/posts/:id/like`     | Yes                    | Take the like back. Returns the new `{ count, liked }`                                                                                     |
+| GET    | `/api/posts/:id/comments` | -                      | Oldest comments first, with their author, and `total` for all of the post's comments. `?limit=` (1-50, default 20) and `?cursor=`          |
+| POST   | `/api/posts/:id/comments` | Yes                    | Comment on a post. `{ content }`                                                                                                           |
+| DELETE | `/api/comments/:id`       | Comment or post author | Delete a comment                                                                                                                           |
+| GET    | `/api/health`             | -                      | `200` when the database is reachable, `503` when it isn't                                                                                  |
 
 Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
+
+A category is one of `tech`, `food`, `travel`, `books` and `life`. Any other value gets a `400`, on the list as well as on a post.
 
 The post list is paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
 

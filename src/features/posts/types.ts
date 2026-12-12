@@ -1,3 +1,5 @@
+import type { Category } from "@/lib/categories";
+
 // Dates are Date objects when a server component reads the database, and ISO
 // strings when the browser gets them from the API as JSON.
 export type PostSummary = {
@@ -7,6 +9,7 @@ export type PostSummary = {
   excerpt: string;
   /** In minutes. */
   readingTime: number;
+  category: Category;
   createdAt: Date | string;
   author: { id: string; name: string };
   likeCount: number;
@@ -24,6 +27,7 @@ export type Post = {
   title: string;
   slug: string;
   content: string;
+  category: Category;
   createdAt: string;
   updatedAt: string;
   author: { id: string; name: string };

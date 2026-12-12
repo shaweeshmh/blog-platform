@@ -22,10 +22,14 @@ import {
   type UpdatePostInput,
 } from "@/lib/schemas/posts";
 import { useAppDispatch } from "@/store/hooks";
+import { CategoryPicker } from "./category-picker";
 import { createPost, updatePost } from "./posts-slice";
 import type { Post } from "./types";
 
-type EditablePost = Pick<Post, "id" | "slug" | "title" | "content">;
+type EditablePost = Pick<
+  Post,
+  "id" | "slug" | "title" | "content" | "category"
+>;
 
 type PostFormProps = {
   /** The post to edit. Leave it out to write a new one. */
@@ -142,6 +146,10 @@ export function PostForm({ post }: PostFormProps) {
             error={fieldErrors.title}
             className="text-3xl/tight font-extrabold tracking-tight sm:text-4xl/tight"
           />
+          <CategoryPicker
+            defaultValue={post?.category}
+            error={fieldErrors.category}
+          />
           <TextareaField
             label="Content"
             hideLabel
@@ -169,6 +177,7 @@ function changedFields(
   const changes: UpdatePostInput = {};
   if (input.title !== post.title) changes.title = input.title;
   if (input.content !== post.content) changes.content = input.content;
+  if (input.category !== post.category) changes.category = input.category;
   return changes;
 }
 

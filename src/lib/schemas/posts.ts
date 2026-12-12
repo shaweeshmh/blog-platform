@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORY_SLUGS } from "@/lib/categories";
 
 const title = z
   .string()
@@ -12,12 +13,14 @@ const content = z
   .min(1, "Content is required")
   .max(20_000, "Content must be 20,000 characters or less");
 
-export const createPostSchema = z.object({ title, content });
+const category = z.enum(CATEGORY_SLUGS, { error: "Choose a category" });
+
+export const createPostSchema = z.object({ title, content, category });
 
 export const updatePostSchema = createPostSchema
   .partial()
   .refine(
-    (input) => input.title !== undefined || input.content !== undefined,
+    (input) => Object.values(input).some((value) => value !== undefined),
     "Nothing to update",
   );
 
@@ -26,6 +29,7 @@ export const POSTS_PAGE_SIZE = 10;
 export const listPostsQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(POSTS_PAGE_SIZE),
+  category: z.enum(CATEGORY_SLUGS, { error: "Unknown category" }).optional(),
 });
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;

@@ -1,9 +1,11 @@
 import {
   createEntityAdapter,
+  createSelector,
   createSlice,
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import { apiRequest } from "@/lib/api-client";
+import type { Category } from "@/lib/categories";
 import { toPostSummary } from "@/lib/post-summary";
 import type { CreatePostInput, UpdatePostInput } from "@/lib/schemas/posts";
 import { createAppAsyncThunk } from "@/store/create-app-async-thunk";
@@ -20,13 +22,26 @@ const feedAdapter = createEntityAdapter<FeedPost>({
     compare(b.createdAt, a.createdAt) || compare(b.id, a.id),
 });
 
+/** Which list a page shows: every post, or one category's. */
+export type FeedKey = Category | "all";
+
+type FeedList = {
+  nextCursor: string | null;
+  // The oldest post this list has loaded. Another list can bring older posts
+  // into the store, but they aren't shown here until this list's own pages
+  // reach them. Otherwise the list would skip the posts in between.
+  oldest: { createdAt: string; id: string } | null;
+  loadingMore: boolean;
+  loadMoreError: string | null;
+};
+
+// The posts are stored once and shared by every list, so a post that's
+// edited, moved to another category or deleted changes everywhere at once.
 const initialState = feedAdapter.getInitialState({
-  loaded: false,
-  nextCursor: null as string | null,
-  loadingMore: false,
-  loadMoreError: null as string | null,
-  // Posts deleted in this tab. The browser can still hold a copy of the home
-  // page from before the delete, and they mustn't come back from it.
+  // A list is added when its page hands over its first page.
+  lists: {} as Partial<Record<FeedKey, FeedList>>,
+  // Posts deleted in this tab. The browser can still hold a copy of a page
+  // from before the delete, and they mustn't come back from it.
   deletedIds: [] as string[],
 });
 
@@ -34,16 +49,19 @@ type PostsState = typeof initialState;
 
 export const fetchMorePosts = createAppAsyncThunk(
   "posts/fetchMore",
-  async (_: void, { getState }) => {
-    const cursor = getState().posts.nextCursor as string;
-    return apiRequest<PostPage>(
-      `/api/posts?cursor=${encodeURIComponent(cursor)}`,
-    );
+  async (key: FeedKey, { getState }) => {
+    const params = new URLSearchParams({
+      cursor: getState().posts.lists[key]?.nextCursor as string,
+    });
+    if (key !== "all") params.set("category", key);
+    return apiRequest<PostPage>(`/api/posts?${params}`);
   },
   {
-    condition: (_, { getState }) => {
-      const { nextCursor, loadingMore } = getState().posts;
-      return nextCursor !== null && !loadingMore;
+    condition: (key, { getState }) => {
+      const list = getState().posts.lists[key];
+      return (
+        list !== undefined && list.nextCursor !== null && !list.loadingMore
+      );
     },
   },
 );
@@ -84,25 +102,30 @@ export const postsSlice = createSlice({
   name: "posts",
   initialState,
   reducers: {
-    // The home page hands over the first page it got from the server. The
-    // list is kept for the whole visit, so coming back to the home page
+    // A page hands over the first page of its list that it got from the
+    // server. Lists are kept for the whole visit, so coming back to a page
     // doesn't lose the pages loaded with "Load more".
     feedReceived: {
       reducer(
         state,
         action: PayloadAction<{
+          key: FeedKey;
           posts: FeedPost[];
           nextCursor: string | null;
         }>,
       ) {
-        addPosts(state, action.payload.posts);
-        if (!state.loaded) {
-          state.loaded = true;
-          state.nextCursor = action.payload.nextCursor;
-        }
+        const { key, posts, nextCursor } = action.payload;
+        addPosts(state, posts);
+        state.lists[key] ??= {
+          nextCursor,
+          oldest: oldestOf(posts),
+          loadingMore: false,
+          loadMoreError: null,
+        };
       },
-      prepare: (page: PostPage) => ({
+      prepare: (key: FeedKey, page: PostPage) => ({
         payload: {
+          key,
           posts: page.posts.map(toFeedPost),
           nextCursor: page.nextCursor,
         },
@@ -111,19 +134,23 @@ export const postsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchMorePosts.pending, (state) => {
-        state.loadingMore = true;
-        state.loadMoreError = null;
+      .addCase(fetchMorePosts.pending, (state, action) => {
+        const list = state.lists[action.meta.arg] as FeedList;
+        list.loadingMore = true;
+        list.loadMoreError = null;
       })
       .addCase(fetchMorePosts.fulfilled, (state, action) => {
-        state.loadingMore = false;
-        addPosts(state, action.payload.posts.map(toFeedPost));
-        state.nextCursor = action.payload.nextCursor;
+        const list = state.lists[action.meta.arg] as FeedList;
+        const posts = action.payload.posts.map(toFeedPost);
+        addPosts(state, posts);
+        list.loadingMore = false;
+        list.nextCursor = action.payload.nextCursor;
+        list.oldest = oldestOf(posts) ?? list.oldest;
       })
       .addCase(fetchMorePosts.rejected, (state, action) => {
-        state.loadingMore = false;
-        state.loadMoreError =
-          action.error.message ?? "Couldn't load more posts";
+        const list = state.lists[action.meta.arg] as FeedList;
+        list.loadingMore = false;
+        list.loadMoreError = action.error.message ?? "Couldn't load more posts";
       })
       .addCase(createPost.fulfilled, (state, action) => {
         const post = {
@@ -134,12 +161,12 @@ export const postsSlice = createSlice({
         feedAdapter.addOne(state, toFeedPost(post));
       })
       .addCase(updatePost.fulfilled, (state, action) => {
-        const { id, title, excerpt, readingTime } = toPostSummary(
+        const { id, title, excerpt, readingTime, category } = toPostSummary(
           action.payload,
         );
         feedAdapter.updateOne(state, {
           id,
-          changes: { title, excerpt, readingTime },
+          changes: { title, excerpt, readingTime, category },
         });
       })
       .addCase(deletePost.fulfilled, (state, action) => {
@@ -148,11 +175,26 @@ export const postsSlice = createSlice({
       });
   },
   selectors: {
-    selectFeed: feedAdapter.getSelectors().selectAll,
-    selectFeedLoaded: (state) => state.loaded,
-    selectHasMorePosts: (state) => state.nextCursor !== null,
-    selectLoadingMore: (state) => state.loadingMore,
-    selectLoadMoreError: (state) => state.loadMoreError,
+    selectFeed: createSelector(
+      [
+        feedAdapter.getSelectors().selectAll,
+        (state: PostsState, key: FeedKey) => state.lists[key],
+        (_: PostsState, key: FeedKey) => key,
+      ],
+      (posts, list, key) =>
+        posts.filter(
+          (post) =>
+            (key === "all" || post.category === key) &&
+            !isOlderThanLoaded(post, list),
+        ),
+    ),
+    selectFeedLoaded: (state, key: FeedKey) => state.lists[key] !== undefined,
+    selectHasMorePosts: (state, key: FeedKey) =>
+      (state.lists[key]?.nextCursor ?? null) !== null,
+    selectLoadingMore: (state, key: FeedKey) =>
+      state.lists[key]?.loadingMore ?? false,
+    selectLoadMoreError: (state, key: FeedKey) =>
+      state.lists[key]?.loadMoreError ?? null,
   },
 });
 
@@ -175,12 +217,28 @@ function addPosts(state: PostsState, posts: FeedPost[]) {
   );
 }
 
+// Pages come newest first, so the last post is the oldest.
+function oldestOf(posts: FeedPost[]) {
+  const last = posts.at(-1);
+  return last ? { createdAt: last.createdAt, id: last.id } : null;
+}
+
+function isOlderThanLoaded(post: FeedPost, list: FeedList | undefined) {
+  // A list with no more pages has every post it will ever show.
+  if (!list?.oldest || list.nextCursor === null) return false;
+  return (
+    (compare(post.createdAt, list.oldest.createdAt) ||
+      compare(post.id, list.oldest.id)) < 0
+  );
+}
+
 function toFeedPost({
   id,
   title,
   slug,
   excerpt,
   readingTime,
+  category,
   createdAt,
   author,
   likeCount,
@@ -192,6 +250,7 @@ function toFeedPost({
     slug,
     excerpt,
     readingTime,
+    category,
     createdAt: new Date(createdAt).toISOString(),
     author,
     likeCount,
