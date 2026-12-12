@@ -12,6 +12,7 @@ import { safeRedirectPath } from "@/lib/safe-redirect";
 import { registerSchema, type RegisterInput } from "@/lib/schemas/auth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { register, selectCurrentUser } from "./auth-slice";
+import { PasswordStrength } from "./password-strength";
 import { SignedInNotice } from "./signed-in-notice";
 
 export function RegisterForm() {
@@ -23,20 +24,31 @@ export function RegisterForm() {
   >({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  const [typed, setTyped] = useState({ name: "", email: "", password: "" });
+
+  function handleChange(event: FormEvent<HTMLFormElement>) {
+    const { name, value } = event.target as HTMLInputElement;
+    setTyped((typed) => ({ ...typed, [name]: value }));
+    // The strength bar takes over from an old error once the password changes.
+    if (name === "password") {
+      setFieldErrors((errors) => ({ ...errors, password: undefined }));
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(undefined);
+    setSubmitting(true);
 
-    const result = registerSchema.safeParse(
+    const result = await registerSchema.safeParseAsync(
       Object.fromEntries(new FormData(event.currentTarget)),
     );
     if (!result.success) {
       setFieldErrors(firstFieldErrors(result.error));
+      setSubmitting(false);
       return;
     }
     setFieldErrors({});
-    setSubmitting(true);
 
     try {
       await dispatch(register(result.data)).unwrap();
@@ -54,7 +66,12 @@ export function RegisterForm() {
   if (user && !submitting) return <SignedInNotice name={user.name} />;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      onChange={handleChange}
+      noValidate
+      className="space-y-4"
+    >
       {formError && <FormAlert>{formError}</FormAlert>}
       <TextField
         label="Name"
@@ -77,7 +94,14 @@ export function RegisterForm() {
         type="password"
         autoComplete="new-password"
         required
-        hint="At least 8 characters"
+        hint={
+          !fieldErrors.password && (
+            <PasswordStrength
+              password={typed.password}
+              userInputs={[typed.name, typed.email]}
+            />
+          )
+        }
         error={fieldErrors.password}
       />
       <button

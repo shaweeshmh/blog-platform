@@ -244,6 +244,7 @@ The Redux store is the opposite case on purpose: `makeStore()` creates a store p
 | Ownership checked inside the query, `404` for others' content | No gap between check and write; doesn't reveal what exists                                                     | A `403` would be more explicit                                                               |
 | Posts and comments are plain text                             | React escapes it, so there's no HTML injection and no sanitizer to maintain                                    | No formatting, links or images in posts                                                      |
 | Zod schemas shared by the forms and the API                   | The same rules and messages on both sides, defined once                                                        | Schemas must stay safe to run in the browser                                                 |
+| Password strength estimated with zxcvbn, loaded on demand     | Catches guessable passwords that character rules let through; only the sign-up page downloads it               | About 240 KB for that page, and the sign-up schema has to be parsed asynchronously           |
 | Vercel and Neon, both in Frankfurt                            | No servers to manage; every page talks to the database, so the two are placed together                         | Deployment uses Vercel-specific commands                                                     |
 | Docker image renders the post lists on request                | It's built once and run against any database, so posts baked in at build time would be wrong                   | The Docker home page isn't served as static HTML                                             |
 
@@ -278,6 +279,7 @@ The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404),
 
 **Security**
 
+- New passwords must be hard to guess, not just long. [zxcvbn](https://github.com/zxcvbn-ts/zxcvbn) estimates how many guesses one would take from common passwords, keyboard patterns, repeats, dates and the user's own name and email, and sign-up needs a score of at least 3 out of 4 (about 10^8 guesses). The form shows a strength bar and what to fix while the password is typed, and the API applies the same check. There are no rules about mixing letters, numbers and symbols, following NIST's current guidance: they push people to predictable passwords like `Password1!`.
 - Passwords are hashed with bcrypt (cost 12), and password hashes are left out of every query by default.
 - Session tokens are 256 random bits, and only their SHA-256 hash is stored, so a leaked sessions table can't be used to log in.
 - The session cookie is `HttpOnly` (scripts can't read it), `SameSite=Lax` (other sites can't send requests with it, which blocks CSRF) and `Secure` in production.
@@ -326,6 +328,7 @@ Migrations run before the build, because the build already reads posts and needs
 ## 10. Limitations and next steps
 
 - **No rate limiting.** Login and registration can be tried without limit. Next: a limit per IP address and per account, kept in a shared store such as Redis, since serverless instances don't share memory.
+- **Passwords aren't checked against breaches.** zxcvbn knows the most common passwords, not every leaked one. Next: the Pwned Passwords range API, which only needs the first five characters of the password's SHA-1 hash.
 - **No email verification or password reset.** Next: hashed, expiring one-time tokens sent by email.
 - **Unknown post pages answer `200`.** They show the "not found" page and are marked `noindex`, but the status code is sent before the page knows the post is missing, because it's already streaming. Next: look the post up before streaming starts.
 - **The Docker image isn't built in CI.** A change could break it without any check failing. Next: build the image as part of the pull request checks.

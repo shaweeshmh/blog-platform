@@ -22,18 +22,17 @@ export async function parseBody<T extends z.ZodType>(
   } catch {
     throw new ValidationError("Request body must be valid JSON");
   }
-  return parse(schema, body);
+  return dataOrThrow(await schema.safeParseAsync(body));
 }
 
 export function parseSearchParams<T extends z.ZodType>(
   searchParams: URLSearchParams,
   schema: T,
 ): z.output<T> {
-  return parse(schema, Object.fromEntries(searchParams));
+  return dataOrThrow(schema.safeParse(Object.fromEntries(searchParams)));
 }
 
-function parse<T extends z.ZodType>(schema: T, data: unknown): z.output<T> {
-  const result = schema.safeParse(data);
+function dataOrThrow<T>(result: z.ZodSafeParseResult<T>): T {
   if (!result.success) {
     const { formErrors, fieldErrors } = z.flattenError(result.error);
     throw new ValidationError(formErrors[0], fieldErrors);
