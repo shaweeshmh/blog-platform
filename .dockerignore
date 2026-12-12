@@ -1,0 +1,13 @@
+.git
+.github
+.next
+.vercel
+.claude
+node_modules
+coverage
+src/generated
+.env*
+*.tsbuildinfo
+next-env.d.ts
+Dockerfile
+.dockerignore

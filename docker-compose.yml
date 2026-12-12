@@ -17,5 +17,36 @@ services:
       timeout: 3s
       retries: 10
 
+  # The whole app, for running it without Node installed. Behind a profile, so
+  # `docker compose up` still starts only the database for development.
+  # It uses its own database, blog_app, so it never mixes with dev data.
+  migrate:
+    profiles: [app]
+    build:
+      context: .
+      target: deps
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://blog:blog@db:5432/blog_app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    profiles: [app]
+    build: .
+    environment:
+      DATABASE_URL: postgresql://blog:blog@db:5432/blog_app
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   db-data:
