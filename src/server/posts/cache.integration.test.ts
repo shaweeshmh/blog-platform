@@ -70,10 +70,11 @@ describe("getPostComments", () => {
       })),
     });
 
-    const { comments, nextCursor } = await getPostComments(post.id);
+    const { comments, nextCursor, total } = await getPostComments(post.id);
 
     expect(comments).toHaveLength(20);
     expect(nextCursor).not.toBeNull();
+    expect(total).toBe(21);
     expect(cacheTag).toHaveBeenCalledWith(`comments:${post.id}`);
   });
 });
@@ -86,13 +87,14 @@ describe("invalidatePostCache", () => {
     expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
   });
 
-  it("clears only that post's comments, right away, when its comments change", () => {
+  it("clears that post's comments right away and refreshes the list's counts in the background", () => {
     invalidatePostCache({ type: "comment-deleted", postId: "post_1" });
 
-    expect(revalidateTag).toHaveBeenCalledTimes(1);
+    expect(revalidateTag).toHaveBeenCalledTimes(2);
     expect(revalidateTag).toHaveBeenCalledWith("comments:post_1", {
       expire: 0,
     });
+    expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
   });
 
   it("clears the list and the changed post right away", () => {

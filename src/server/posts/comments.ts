@@ -38,6 +38,7 @@ export async function listComments(
         take: limit + 1,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       },
+      _count: { select: { comments: true } },
     },
   });
   if (!post) throw new NotFoundError("Post not found");
@@ -47,6 +48,7 @@ export async function listComments(
   return {
     comments,
     nextCursor: hasMore ? comments[comments.length - 1].id : null,
+    total: post._count.comments,
   };
 }
 

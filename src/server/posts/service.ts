@@ -25,7 +25,7 @@ export type Post = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
 const listSelect = {
   ...postSelect,
-  _count: { select: { likes: true } },
+  _count: { select: { likes: true, comments: true } },
 } satisfies Prisma.PostSelect;
 
 export async function listPosts({ cursor, limit }: ListPostsQuery) {
@@ -44,7 +44,11 @@ export async function listPosts({ cursor, limit }: ListPostsQuery) {
 
   return {
     posts: page.map(({ _count, ...post }) =>
-      toPostSummary({ ...post, likeCount: _count.likes }),
+      toPostSummary({
+        ...post,
+        likeCount: _count.likes,
+        commentCount: _count.comments,
+      }),
     ),
     nextCursor: hasMore ? page[page.length - 1].id : null,
   };

@@ -24,6 +24,10 @@ const commentsAdapter = createEntityAdapter<StoredComment>({
 
 type Thread = EntityState<StoredComment, string> & {
   nextCursor: string | null;
+  // All of the post's comments, not just the ones loaded. It's the count
+  // from when the post was opened, plus or minus the ones added or deleted
+  // in this tab, so the home page can show it.
+  total: number;
   loadingMore: boolean;
   loadMoreError: string | null;
   // Comments deleted in this tab. The browser can still hold a copy of the
@@ -87,11 +91,12 @@ export const commentsSlice = createSlice({
           postId: string;
           comments: StoredComment[];
           nextCursor: string | null;
+          total: number;
         }>,
       ) {
-        const { postId, comments, nextCursor } = action.payload;
+        const { postId, comments, nextCursor, total } = action.payload;
         state.byPost[postId] = addComments(
-          state.byPost[postId] ?? newThread(nextCursor),
+          state.byPost[postId] ?? newThread(nextCursor, total),
           comments,
         );
       },
@@ -100,6 +105,7 @@ export const commentsSlice = createSlice({
           postId,
           comments: page.comments.map(toStoredComment),
           nextCursor: page.nextCursor,
+          total: page.total,
         },
       }),
     },
@@ -127,6 +133,7 @@ export const commentsSlice = createSlice({
         const thread = state.byPost[action.meta.arg.postId];
         if (thread) {
           commentsAdapter.addOne(thread, toStoredComment(action.payload));
+          thread.total += 1;
         }
       })
       .addCase(deleteComment.fulfilled, (state, action) => {
@@ -142,6 +149,7 @@ export const commentsSlice = createSlice({
         }
         commentsAdapter.removeOne(thread, id);
         thread.deletedIds.push(id);
+        thread.total -= 1;
       });
   },
   selectors: {
@@ -155,10 +163,11 @@ export const { selectCommentThread } = commentsSlice.selectors;
 export const { selectAll: selectThreadComments } =
   commentsAdapter.getSelectors();
 
-function newThread(nextCursor: string | null): Thread {
+function newThread(nextCursor: string | null, total: number): Thread {
   return {
     ...commentsAdapter.getInitialState(),
     nextCursor,
+    total,
     loadingMore: false,
     loadMoreError: null,
     deletedIds: [],

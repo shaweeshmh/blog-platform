@@ -25,13 +25,21 @@ function makeComment(n: number): Comment {
   };
 }
 
-function page(numbers: number[], nextCursor: string | null = null) {
-  return { comments: numbers.map(makeComment), nextCursor };
+function page(
+  numbers: number[],
+  nextCursor: string | null = null,
+  total = numbers.length,
+) {
+  return { comments: numbers.map(makeComment), nextCursor, total };
 }
 
-function storeWith(numbers: number[], nextCursor: string | null = null) {
+function storeWith(
+  numbers: number[],
+  nextCursor: string | null = null,
+  total = numbers.length,
+) {
   const store = makeStore();
-  store.dispatch(commentsReceived(postId, page(numbers, nextCursor)));
+  store.dispatch(commentsReceived(postId, page(numbers, nextCursor, total)));
   return store;
 }
 
@@ -201,5 +209,56 @@ describe("deleteComment", () => {
       expect.anything(),
     );
     expect(contentsOf(store)).toEqual(["Comment 1", "Comment 3"]);
+  });
+});
+
+describe("the comment total", () => {
+  const totalOf = (store: Store) => threadOf(store)?.total;
+
+  it("starts from the server's count of all the post's comments", () => {
+    const store = storeWith([1, 2], "comment_2", 30);
+
+    expect(totalOf(store)).toBe(30);
+  });
+
+  it("counts comments added and deleted in this tab, not pages loaded", async () => {
+    const store = storeWith([1, 2], "comment_2", 4);
+    mockFetch(
+      Response.json({ comment: makeComment(5) }, { status: 201 }),
+      Response.json(page([3, 4, 5], null, 5)),
+      deleted(),
+    );
+
+    await store.dispatch(addComment({ postId, content: "Comment 5" }));
+    expect(totalOf(store)).toBe(5);
+
+    await store.dispatch(fetchMoreComments(postId));
+    expect(totalOf(store)).toBe(5);
+
+    await store.dispatch(deleteComment({ postId, id: "comment_1" }));
+    expect(totalOf(store)).toBe(4);
+  });
+
+  it("keeps the visit's total when an older copy of the page arrives", async () => {
+    const store = storeWith([1, 2]);
+    mockFetch(Response.json({ comment: makeComment(3) }, { status: 201 }));
+    await store.dispatch(addComment({ postId, content: "Comment 3" }));
+
+    store.dispatch(commentsReceived(postId, page([1, 2])));
+
+    expect(totalOf(store)).toBe(3);
+  });
+
+  it("doesn't change when saving fails", async () => {
+    const store = storeWith([1, 2]);
+    mockFetch(
+      apiError(404, "NOT_FOUND", "Post not found"),
+      apiError(404, "NOT_FOUND", "Comment not found"),
+    );
+
+    await store.dispatch(addComment({ postId, content: "Comment 3" }));
+    await store.dispatch(deleteComment({ postId, id: "comment_1" }));
+
+    expect(totalOf(store)).toBe(2);
   });
 });

@@ -20,7 +20,7 @@ function storeWithPosts(...numbers: number[]) {
   const store = makeStore();
   store.dispatch(
     feedReceived({
-      posts: numbers.map(makeSummary),
+      posts: numbers.map((n) => makeSummary(n)),
       nextCursor: `post_${numbers.at(-1)}`,
     }),
   );

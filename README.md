@@ -46,7 +46,7 @@ Posts are plain text: a blank line starts a new paragraph. The editor checks the
 
 Hiding Edit and Delete from other users is only for the interface. The API checks the author on every change, so a request made outside the app gets a `404` too.
 
-Signed-in users can like a post once and take the like back. The heart changes as soon as it's clicked, before the server answers, and changes back with a message if saving fails. Visitors who aren't signed in see the count and a link to log in. Each card on the home page shows its post's like count too.
+Signed-in users can like a post once and take the like back. The heart changes as soon as it's clicked, before the server answers, and changes back with a message if saving fails. Visitors who aren't signed in see the count and a link to log in. Each card on the home page shows its post's like count too, and how many comments it has.
 
 Signed-in users can comment on a post, in plain text up to 2,000 characters. Comments are listed oldest first, 20 at a time, with Show more for the rest. A comment can be deleted by whoever wrote it and by the author of the post it's on.
 
@@ -56,7 +56,7 @@ Post pages are cached and only rebuilt when a post changes. The post list is pre
 
 Likes are handled differently. The home page's like counts are part of its cached list, but a like refreshes that list in the background: the next visitor still gets the cached list while a new one is built, and the visitor after them sees the new count. A count that's a moment old is fine, unlike an edited title. Whether you liked a post depends on who's asking, so the post page loads that in the browser, along with the current count, and the cached page stays the same for everyone.
 
-Comments are cached separately from the post, so a new comment doesn't clear the post itself. The first page of comments comes with the cached post page, so it's already in the HTML. Adding or deleting a comment announces the change the same way, and the listener clears that post's comments straight away, not in the background like likes: otherwise someone who reloads right after commenting could get the old list, without their comment.
+Comments are cached separately from the post, so a new comment doesn't clear the post itself. The first page of comments comes with the cached post page, so it's already in the HTML. Adding or deleting a comment announces the change the same way, and the listener clears that post's comments straight away, not in the background like likes: otherwise someone who reloads right after commenting could get the old list, without their comment. The comment counts on the home page are refreshed in the background, the same way as like counts, and once a post has been opened its card shows the count from the post page, including your own comments.
 
 The browser keeps its own copies of pages it has visited or prefetched, and an API call can't clear them (only Server Actions can). Two things keep an author's own changes visible straight away:
 
@@ -79,24 +79,24 @@ All endpoints accept and return JSON. Errors use one shape:
 }
 ```
 
-| Method | Path                      | Auth                   | Description                                                                                     |
-| ------ | ------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register`      | -                      | Create an account and sign in. `{ name, email, password }`                                      |
-| POST   | `/api/auth/login`         | -                      | Sign in. `{ email, password }`                                                                  |
-| POST   | `/api/auth/logout`        | -                      | End the current session                                                                         |
-| GET    | `/api/auth/me`            | -                      | The signed-in user, or `{ "user": null }`                                                       |
-| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt and like count. `?limit=` (1-50, default 10) and `?cursor=` |
-| POST   | `/api/posts`              | Yes                    | Create a post. `{ title, content }`                                                             |
-| GET    | `/api/posts/:id`          | -                      | One post with its full content                                                                  |
-| PATCH  | `/api/posts/:id`          | Author                 | Edit a post. `{ title?, content? }`                                                             |
-| DELETE | `/api/posts/:id`          | Author                 | Delete a post                                                                                   |
-| GET    | `/api/posts/:id/like`     | -                      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                        |
-| PUT    | `/api/posts/:id/like`     | Yes                    | Like a post. Returns the new `{ count, liked }`                                                 |
-| DELETE | `/api/posts/:id/like`     | Yes                    | Take the like back. Returns the new `{ count, liked }`                                          |
-| GET    | `/api/posts/:id/comments` | -                      | Oldest comments first, with their author. `?limit=` (1-50, default 20) and `?cursor=`           |
-| POST   | `/api/posts/:id/comments` | Yes                    | Comment on a post. `{ content }`                                                                |
-| DELETE | `/api/comments/:id`       | Comment or post author | Delete a comment                                                                                |
-| GET    | `/api/health`             | -                      | `200` when the database is reachable, `503` when it isn't                                       |
+| Method | Path                      | Auth                   | Description                                                                                                                       |
+| ------ | ------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register`      | -                      | Create an account and sign in. `{ name, email, password }`                                                                        |
+| POST   | `/api/auth/login`         | -                      | Sign in. `{ email, password }`                                                                                                    |
+| POST   | `/api/auth/logout`        | -                      | End the current session                                                                                                           |
+| GET    | `/api/auth/me`            | -                      | The signed-in user, or `{ "user": null }`                                                                                         |
+| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt, like count and comment count. `?limit=` (1-50, default 10) and `?cursor=`                    |
+| POST   | `/api/posts`              | Yes                    | Create a post. `{ title, content }`                                                                                               |
+| GET    | `/api/posts/:id`          | -                      | One post with its full content                                                                                                    |
+| PATCH  | `/api/posts/:id`          | Author                 | Edit a post. `{ title?, content? }`                                                                                               |
+| DELETE | `/api/posts/:id`          | Author                 | Delete a post                                                                                                                     |
+| GET    | `/api/posts/:id/like`     | -                      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                                                          |
+| PUT    | `/api/posts/:id/like`     | Yes                    | Like a post. Returns the new `{ count, liked }`                                                                                   |
+| DELETE | `/api/posts/:id/like`     | Yes                    | Take the like back. Returns the new `{ count, liked }`                                                                            |
+| GET    | `/api/posts/:id/comments` | -                      | Oldest comments first, with their author, and `total` for all of the post's comments. `?limit=` (1-50, default 20) and `?cursor=` |
+| POST   | `/api/posts/:id/comments` | Yes                    | Comment on a post. `{ content }`                                                                                                  |
+| DELETE | `/api/comments/:id`       | Comment or post author | Delete a comment                                                                                                                  |
+| GET    | `/api/health`             | -                      | `200` when the database is reachable, `503` when it isn't                                                                         |
 
 Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
 

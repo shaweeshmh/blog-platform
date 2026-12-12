@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { describe, expect, it } from "vitest";
 import { apiError, makeSummary, mockFetch } from "@test/fixtures";
 import { renderWithStore } from "@test/render";
+import { commentsReceived } from "@/features/comments/comments-slice";
 import { PostList } from "./post-list";
 import type { PostSummary } from "./types";
 
@@ -55,6 +56,31 @@ describe("PostList", () => {
     );
 
     expect(screen.getByRole("article")).toHaveTextContent("4 likes");
+  });
+
+  it("shows how many comments each post has", () => {
+    renderList([makeSummary(1, 0, 2), makeSummary(2, 0, 1)], null);
+
+    const [first, second] = screen.getAllByRole("article");
+    expect(first).toHaveTextContent("2 comments");
+    expect(second).toHaveTextContent("1 comment");
+    expect(second).not.toHaveTextContent("1 comments");
+  });
+
+  it("shows the newer comment count once the post has been opened", () => {
+    const { store } = renderList([makeSummary(1, 0, 2)], null);
+
+    act(() => {
+      store.dispatch(
+        commentsReceived("post_1", {
+          comments: [],
+          nextCursor: null,
+          total: 5,
+        }),
+      );
+    });
+
+    expect(screen.getByRole("article")).toHaveTextContent("5 comments");
   });
 
   it("says so when there are no posts", () => {

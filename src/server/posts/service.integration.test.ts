@@ -85,6 +85,35 @@ describe("listPosts", () => {
     ]);
     expect(posts[0]).not.toHaveProperty("_count");
   });
+
+  it("counts each post's comments", async () => {
+    const alice = await createAuthor("Alice");
+    const discussed = await createPost(alice.id, {
+      title: "Discussed",
+      content: "A",
+    });
+    await createPost(alice.id, { title: "Quiet", content: "B" });
+    await db.comment.createMany({
+      data: ["First", "Second", "Third"].map((content) => ({
+        content,
+        postId: discussed.id,
+        authorId: alice.id,
+      })),
+    });
+
+    const { posts } = await listPosts({ limit: 10 });
+
+    expect(
+      posts.map(({ title, likeCount, commentCount }) => [
+        title,
+        likeCount,
+        commentCount,
+      ]),
+    ).toEqual([
+      ["Quiet", 0, 0],
+      ["Discussed", 0, 3],
+    ]);
+  });
 });
 
 describe("createPost", () => {

@@ -105,12 +105,15 @@ describe("GET /api/posts/:id/comments", () => {
     );
     expect(ids).toEqual(["c1", "c2", "c3", "c4", "c5"]);
     expect(third.nextCursor).toBeNull();
+    // Every page counts all of the post's comments, not just its own.
+    expect([first, second, third].map((page) => page.total)).toEqual([5, 5, 5]);
   });
 
   it("returns an empty list for a post nobody has commented on", async () => {
     expect(await listComments(postId)).toEqual({
       comments: [],
       nextCursor: null,
+      total: 0,
     });
   });
 

@@ -20,37 +20,27 @@ import {
   selectCommentThread,
   selectThreadComments,
 } from "./comments-slice";
-import type { Comment } from "./types";
+import type { Comment, CommentPage } from "./types";
 
 type CommentSectionProps = {
   post: { id: string; slug: string; authorId: string };
-  initialComments: Comment[];
-  initialCursor: string | null;
+  initialPage: CommentPage;
 };
 
 // Works like the post list: the first page comes with the cached post page,
 // so it's already in the HTML, and the store takes over from there.
-export function CommentSection({
-  post,
-  initialComments,
-  initialCursor,
-}: CommentSectionProps) {
+export function CommentSection({ post, initialPage }: CommentSectionProps) {
   const dispatch = useAppDispatch();
   const thread = useAppSelector((state) => selectCommentThread(state, post.id));
   const user = useAppSelector(selectCurrentUser);
   const sessionLoaded = useAppSelector(selectSessionLoaded);
 
   useEffect(() => {
-    dispatch(
-      commentsReceived(post.id, {
-        comments: initialComments,
-        nextCursor: initialCursor,
-      }),
-    );
-  }, [dispatch, post.id, initialComments, initialCursor]);
+    dispatch(commentsReceived(post.id, initialPage));
+  }, [dispatch, post.id, initialPage]);
 
-  const comments = thread ? selectThreadComments(thread) : initialComments;
-  const hasMore = thread ? thread.nextCursor !== null : initialCursor !== null;
+  const comments = thread ? selectThreadComments(thread) : initialPage.comments;
+  const hasMore = (thread ?? initialPage).nextCursor !== null;
 
   // Hiding the button is only for looks: the API decides who can delete.
   const canDelete = (comment: Comment) =>
