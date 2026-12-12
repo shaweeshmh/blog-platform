@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BrushStroke } from "@/components/illustrations";
-import { CategoryNav } from "@/features/posts/category-nav";
+import { CategoryHeader } from "@/features/posts/category-header";
 import { PostList } from "@/features/posts/post-list";
 import { PostListSkeleton } from "@/features/posts/post-list-skeleton";
 import {
@@ -35,13 +34,7 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <main className="page-column py-8 sm:py-12">
-      <h1 className="text-3xl font-extrabold tracking-tight">
-        <span className="relative isolate -ml-4 inline-block px-4 py-2">
-          <BrushStroke />
-          {categoryName(slug)}
-        </span>
-      </h1>
-      <CategoryNav current={slug} />
+      <CategoryHeader category={slug} />
       <Suspense fallback={<PostListSkeleton />}>
         <CategoryPosts category={slug} />
       </Suspense>
