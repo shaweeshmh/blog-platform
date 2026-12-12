@@ -5,7 +5,7 @@ export function PostBody({ content }: { content: string }) {
   const paragraphs = content.split(/\n\s*\n/);
 
   return (
-    <div className="space-y-5 text-lg/8 text-zinc-800 dark:text-zinc-200">
+    <div className="space-y-6 text-lg/8">
       {paragraphs.map((paragraph, index) => (
         <p
           key={index}

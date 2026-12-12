@@ -1,8 +1,10 @@
 import type { InputHTMLAttributes } from "react";
-import { controlClasses, Field } from "./field";
+import { type ControlLook, controlClasses, Field } from "./field";
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  hideLabel?: boolean;
+  look?: ControlLook;
   name: string;
   hint?: string;
   error?: string;
@@ -10,14 +12,21 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
 
 export function TextField({
   label,
+  hideLabel,
+  look,
   hint,
   error,
+  className = "",
   ...inputProps
 }: TextFieldProps) {
   return (
-    <Field label={label} hint={hint} error={error}>
+    <Field label={label} hideLabel={hideLabel} hint={hint} error={error}>
       {(control) => (
-        <input {...control} className={controlClasses} {...inputProps} />
+        <input
+          {...control}
+          className={`${controlClasses(look)} ${className}`}
+          {...inputProps}
+        />
       )}
     </Field>
   );

@@ -2,19 +2,27 @@
 
 import type { SerializedError } from "@reduxjs/toolkit";
 import { useState, type FormEvent } from "react";
+import { Avatar } from "@/components/avatar";
 import { buttonClasses } from "@/components/button";
 import { FormAlert } from "@/components/form-alert";
+import { BusyLabel } from "@/components/spinner";
 import { TextareaField } from "@/components/textarea-field";
 import { firstFieldErrors } from "@/lib/form-errors";
 import { createCommentSchema } from "@/lib/schemas/comments";
 import { useAppDispatch } from "@/store/hooks";
 import { addComment } from "./comments-slice";
 
-export function CommentForm({ postId }: { postId: string }) {
+type CommentFormProps = { postId: string; userName: string };
+
+// Who's writing, then a soft box to write in.
+export function CommentForm({ postId, userName }: CommentFormProps) {
   const dispatch = useAppDispatch();
   const [fieldError, setFieldError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [posting, setPosting] = useState(false);
+  // Post stays off until there's something to post. Spaces alone don't
+  // count; the API rejects those anyway.
+  const [empty, setEmpty] = useState(true);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,6 +42,7 @@ export function CommentForm({ postId }: { postId: string }) {
     try {
       await dispatch(addComment({ postId, ...result.data })).unwrap();
       form.reset();
+      setEmpty(true);
     } catch (error) {
       setFormError(postErrorMessage(error as SerializedError));
     } finally {
@@ -44,18 +53,28 @@ export function CommentForm({ postId }: { postId: string }) {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <fieldset disabled={posting} className="space-y-3">
+        <div className="flex items-center gap-3">
+          <Avatar name={userName} />
+          <span className="font-bold">{userName}</span>
+        </div>
         {formError && <FormAlert>{formError}</FormAlert>}
         <TextareaField
           label="Add a comment"
+          hideLabel
+          look="filled"
+          placeholder="What are your thoughts?"
           name="content"
           dir="auto"
           required
           error={fieldError}
-          className="min-h-24"
+          className="min-h-24 resize-y leading-relaxed"
+          onChange={(event) => setEmpty(event.target.value.trim() === "")}
         />
-        <button type="submit" className={buttonClasses()}>
-          {posting ? "Posting…" : "Post comment"}
-        </button>
+        <div className="flex justify-end">
+          <button type="submit" disabled={empty} className={buttonClasses()}>
+            {posting ? <BusyLabel>Posting</BusyLabel> : "Post comment"}
+          </button>
+        </div>
       </fieldset>
     </form>
   );

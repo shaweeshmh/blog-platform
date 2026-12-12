@@ -58,7 +58,7 @@ describe("LoginForm", () => {
     );
     expect(selectCurrentUser(store.getState())).toEqual(alice);
     expect(router.replace).toHaveBeenCalledWith("/");
-    expect(screen.getByRole("button", { name: "Logging in…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Logging in" })).toBeDisabled();
   });
 
   it.each([

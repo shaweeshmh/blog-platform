@@ -29,15 +29,31 @@ describe("UserMenu", () => {
     );
   });
 
-  it("shows the user's name and logs them out", async () => {
-    const fetchMock = mockFetch(new Response(null, { status: 204 }));
-    const { user, store } = renderWithStore(<UserMenu />, signedIn);
+  it("links to writing a post", () => {
+    renderWithStore(<UserMenu />, signedIn);
 
-    expect(screen.getByText("Alice")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Write" })).toHaveAttribute(
       "href",
       "/posts/new",
     );
+  });
+
+  it("keeps who's signed in and Log out behind the avatar", async () => {
+    const { user } = renderWithStore(<UserMenu />, signedIn);
+
+    expect(screen.queryByText("Alice")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+  });
+
+  it("logs the user out", async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }));
+    const { user, store } = renderWithStore(<UserMenu />, signedIn);
+
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -53,6 +69,7 @@ describe("UserMenu", () => {
     mockFetch(new TypeError("Failed to fetch"));
     const { user } = renderWithStore(<UserMenu />, signedIn);
 
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't log out");

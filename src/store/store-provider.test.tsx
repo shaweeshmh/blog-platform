@@ -17,7 +17,9 @@ it("checks the session once when the app starts", async () => {
     { reactStrictMode: true },
   );
 
-  expect(await screen.findByText("Alice")).toBeInTheDocument();
+  expect(
+    await screen.findByRole("button", { name: "Account menu" }),
+  ).toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenCalledWith("/api/auth/me", expect.anything());
 });

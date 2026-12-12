@@ -65,7 +65,8 @@ describe("CommentSection", () => {
     renderSection([makeComment(1), makeComment(2, carol)]);
 
     const [first, second] = screen.getAllByRole("listitem");
-    expect(first).toHaveTextContent("Bob · Dec 12, 2026");
+    expect(first).toHaveTextContent("Bob");
+    expect(first).toHaveTextContent("Dec 12, 2026");
     expect(first).toHaveTextContent("Comment 1");
     expect(second).toHaveTextContent("Carol");
   });
@@ -101,6 +102,9 @@ describe("CommentSection", () => {
     );
     const { user } = renderSection([makeComment(1)], signedInAs(bob));
 
+    expect(
+      screen.getByRole("heading", { name: "Comments (1)" }),
+    ).toBeInTheDocument();
     await user.type(
       screen.getByRole("textbox", { name: "Add a comment" }),
       "Comment 2",
@@ -109,9 +113,13 @@ describe("CommentSection", () => {
 
     expect(await screen.findByText("Comment 2")).toBeInTheDocument();
     expect(shownComments()).toEqual(["Comment 1", "Comment 2"]);
+    expect(
+      screen.getByRole("heading", { name: "Comments (2)" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Add a comment" })).toHaveValue(
       "",
     );
+    expect(screen.getByRole("button", { name: "Post comment" })).toBeDisabled();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/posts/post_1/comments",
       expect.objectContaining({
@@ -121,14 +129,28 @@ describe("CommentSection", () => {
     );
   });
 
-  it("doesn't send a comment that is only spaces", async () => {
+  it("keeps Post comment off until there's something to post", async () => {
+    const { user } = renderSection([], signedInAs(bob));
+    const button = screen.getByRole("button", { name: "Post comment" });
+
+    expect(button).toBeDisabled();
+    await user.type(screen.getByRole("textbox"), "   ");
+    expect(button).toBeDisabled();
+    await user.type(screen.getByRole("textbox"), "Hi");
+    expect(button).toBeEnabled();
+  });
+
+  it("says why a comment that is too long can't be posted", async () => {
     const fetchMock = mockFetch();
     const { user } = renderSection([], signedInAs(bob));
 
-    await user.type(screen.getByRole("textbox"), "   ");
+    await user.click(screen.getByRole("textbox"));
+    await user.paste("a".repeat(2_001));
     await user.click(screen.getByRole("button", { name: "Post comment" }));
 
-    expect(screen.getByText("Comment is required")).toBeInTheDocument();
+    expect(
+      screen.getByText("Comment must be 2,000 characters or less"),
+    ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -167,8 +189,11 @@ describe("CommentSection", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: "Delete comment by Carol" }),
+      screen.queryByRole("button", { name: "Options for comment by Carol" }),
     ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Options for comment by Bob" }),
+    );
     await user.click(
       screen.getByRole("button", { name: "Delete comment by Bob" }),
     );
@@ -184,12 +209,21 @@ describe("CommentSection", () => {
     );
   });
 
-  it("lets the post's author delete anyone's comment", () => {
-    renderSection([makeComment(1), makeComment(2, carol)], signedInAs(alice));
+  it("lets the post's author delete anyone's comment", async () => {
+    const { user } = renderSection(
+      [makeComment(1), makeComment(2, carol)],
+      signedInAs(alice),
+    );
 
+    await user.click(
+      screen.getByRole("button", { name: "Options for comment by Bob" }),
+    );
     expect(
       screen.getByRole("button", { name: "Delete comment by Bob" }),
     ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Options for comment by Carol" }),
+    );
     expect(
       screen.getByRole("button", { name: "Delete comment by Carol" }),
     ).toBeInTheDocument();
@@ -198,13 +232,13 @@ describe("CommentSection", () => {
   it("shows no delete buttons to other readers or visitors", () => {
     const { unmount } = renderSection([makeComment(1)], signedInAs(carol));
     expect(
-      screen.queryByRole("button", { name: /Delete/ }),
+      screen.queryByRole("button", { name: /Options|Delete/ }),
     ).not.toBeInTheDocument();
     unmount();
 
     renderSection([makeComment(1)], signedOut);
     expect(
-      screen.queryByRole("button", { name: /Delete/ }),
+      screen.queryByRole("button", { name: /Options|Delete/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -212,6 +246,7 @@ describe("CommentSection", () => {
     mockFetch(apiError(404, "NOT_FOUND", "Comment not found"));
     const { user } = renderSection([makeComment(1)], signedInAs(bob));
 
+    await user.click(screen.getByRole("button", { name: /Options/ }));
     await user.click(screen.getByRole("button", { name: /Delete/ }));
     await user.click(screen.getByRole("button", { name: "Yes, delete" }));
 

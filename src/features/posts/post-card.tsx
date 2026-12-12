@@ -4,32 +4,36 @@ import { LikeCount } from "@/features/likes/like-count";
 import { PostMeta } from "./post-meta";
 import type { PostSummary } from "./types";
 
+// The whole card opens the post, not just the title, which can be as short as
+// one character. The title link stretches over the card with ::after, so
+// there's still only one link for screen readers and keyboards.
 export function PostCard({ post }: { post: PostSummary }) {
   return (
-    <article className="py-6">
+    <article className="group relative py-8">
+      <PostMeta
+        author={post.author.name}
+        createdAt={post.createdAt}
+        readingTime={post.readingTime}
+        size="sm"
+      />
       <h2
         dir="auto"
-        className="text-xl font-semibold tracking-tight wrap-break-word"
+        className="mt-4 text-2xl/tight font-extrabold tracking-tight wrap-break-word"
       >
-        <Link href={`/posts/${post.slug}`} className="hover:underline">
+        <Link
+          href={`/posts/${post.slug}`}
+          className="transition-colors group-hover:text-brand after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand"
+        >
           {post.title}
         </Link>
       </h2>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3">
-        <PostMeta
-          author={post.author.name}
-          createdAt={post.createdAt}
-          readingTime={post.readingTime}
-        />
+      <p dir="auto" className="mt-2 text-[17px]/7 wrap-break-word text-muted">
+        {post.excerpt}
+      </p>
+      <div className="mt-4 flex items-center gap-5">
         <LikeCount postId={post.id} count={post.likeCount} />
         <CommentCount postId={post.id} count={post.commentCount} />
       </div>
-      <p
-        dir="auto"
-        className="mt-3 wrap-break-word text-zinc-700 dark:text-zinc-300"
-      >
-        {post.excerpt}
-      </p>
     </article>
   );
 }

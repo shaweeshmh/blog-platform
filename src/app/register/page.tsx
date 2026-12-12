@@ -14,7 +14,7 @@ export default function RegisterPage() {
           Already have one?{" "}
           <Link
             href="/login"
-            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+            className="font-bold text-brand underline-offset-4 hover:underline"
           >
             Log in
           </Link>

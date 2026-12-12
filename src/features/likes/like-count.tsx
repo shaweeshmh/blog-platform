@@ -14,7 +14,7 @@ export function LikeCount({ postId, count }: LikeCountProps) {
   const current = likes?.loaded ? likes.count : count;
 
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+    <span className="inline-flex items-center gap-1.5 text-sm text-muted tabular-nums">
       <HeartIcon className="size-4" />
       {current}
       <span className="sr-only"> {current === 1 ? "like" : "likes"}</span>

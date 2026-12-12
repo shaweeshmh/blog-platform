@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { buttonClasses } from "./button";
 import { FormAlert } from "./form-alert";
+import { BusyLabel } from "./spinner";
 
 type ConfirmDeleteProps = {
   /** Asked before "This can't be undone." */
@@ -13,6 +14,8 @@ type ConfirmDeleteProps = {
    * voice control users can still say what they see.
    */
   label?: string;
+  /** How the first button looks. A plain outlined button by default. */
+  buttonClassName?: string;
   /** Deletes the thing. A rejection's message is shown under the buttons. */
   onConfirm: () => Promise<unknown>;
 };
@@ -21,6 +24,7 @@ type ConfirmDeleteProps = {
 export function ConfirmDelete({
   question,
   label,
+  buttonClassName = buttonClasses("secondary"),
   onConfirm,
 }: ConfirmDeleteProps) {
   const [confirming, setConfirming] = useState(false);
@@ -47,7 +51,7 @@ export function ConfirmDelete({
         type="button"
         onClick={() => setConfirming(true)}
         aria-label={label}
-        className={buttonClasses("secondary")}
+        className={buttonClassName}
       >
         Delete
       </button>
@@ -58,7 +62,7 @@ export function ConfirmDelete({
     <div
       role="group"
       aria-label="Confirm delete"
-      className="flex basis-full flex-wrap items-center gap-2 rounded-md border border-red-200 p-3 dark:border-red-900"
+      className="flex basis-full flex-wrap items-center gap-2 rounded-lg bg-danger/10 p-3"
     >
       <p className="w-full text-sm">{question} This can&apos;t be undone.</p>
       <button
@@ -67,7 +71,7 @@ export function ConfirmDelete({
         disabled={deleting}
         className={buttonClasses("danger")}
       >
-        {deleting ? "Deleting…" : "Yes, delete"}
+        {deleting ? <BusyLabel>Deleting</BusyLabel> : "Yes, delete"}
       </button>
       {/* Focus lands on the safe choice, so pressing Enter twice by
           accident doesn't delete anything. */}
