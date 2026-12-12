@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { connection } from "next/server";
 import { COMMENTS_PAGE_SIZE } from "@/lib/schemas/comments";
+import type { Category } from "@/lib/categories";
 import { POSTS_PAGE_SIZE } from "@/lib/schemas/posts";
 import { listComments } from "./comments";
 import type { PostChange } from "./events";
@@ -14,11 +16,25 @@ const commentsTag = (postId: string) => `comments:${postId}`;
 // post change clears it, with an hourly refresh as a safety net for changes
 // made outside the app, such as editing a row in Prisma Studio.
 
-export async function getLatestPosts() {
+/**
+ * On Vercel every deployment is built against the real database, so post
+ * lists are prerendered at build time. A Docker image is built once and then
+ * run against databases it has never seen, so there the lists are rendered on
+ * request instead. They still come from the cache, which post changes clear.
+ */
+export async function waitForRequestIfSelfHosted() {
+  if (process.env.SELF_HOSTED === "1") await connection();
+}
+
+/** The newest posts, or the newest in one category. */
+export async function getLatestPosts(category?: Category) {
   "use cache";
   cacheLife("hours");
+  // A category's list shares the tag with the full list. A change that
+  // affects one can affect the others, such as a post moving to another
+  // category, and there are only a few lists to rebuild.
   cacheTag(LIST_TAG);
-  return listPosts({ limit: POSTS_PAGE_SIZE });
+  return listPosts({ limit: POSTS_PAGE_SIZE, category });
 }
 
 export async function getPublishedPost(slug: string) {

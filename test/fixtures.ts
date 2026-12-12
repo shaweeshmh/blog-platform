@@ -36,6 +36,7 @@ export function makePost(n: number, overrides: Partial<Post> = {}): Post {
     title: `Post ${n}`,
     slug: `post-${n}-1a2b3c4d`,
     content: `Content of post ${n}`,
+    category: "tech",
     createdAt: date,
     updatedAt: date,
     author: { id: alice.id, name: alice.name },

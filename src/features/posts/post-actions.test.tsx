@@ -99,7 +99,9 @@ describe("PostActions", () => {
   it("deletes the post and goes to the home page", async () => {
     const fetchMock = mockFetch(new Response(null, { status: 204 }));
     const { user, store } = await openMenu();
-    store.dispatch(feedReceived({ posts: [makeSummary(1)], nextCursor: null }));
+    store.dispatch(
+      feedReceived("all", { posts: [makeSummary(1)], nextCursor: null }),
+    );
 
     await user.click(screen.getByRole("button", { name: "Delete post" }));
     await user.click(screen.getByRole("button", { name: "Yes, delete" }));
@@ -108,7 +110,7 @@ describe("PostActions", () => {
       "/api/posts/post_1",
       expect.objectContaining({ method: "DELETE" }),
     );
-    expect(selectFeed(store.getState())).toEqual([]);
+    expect(selectFeed(store.getState(), "all")).toEqual([]);
     expect(router.replace).toHaveBeenCalledWith("/");
   });
 

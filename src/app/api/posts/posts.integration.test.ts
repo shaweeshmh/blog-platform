@@ -19,7 +19,11 @@ function byId(id: string) {
 
 async function publish(
   author: SignedIn,
-  body: unknown = { title: "My first post", content: "Hello there" },
+  body: unknown = {
+    title: "My first post",
+    content: "Hello there",
+    category: "tech",
+  },
 ) {
   const response = await createPost(
     post("/api/posts", body, { cookie: author.cookie }),
@@ -41,7 +45,7 @@ describe("POST /api/posts", () => {
     const response = await createPost(
       post(
         "/api/posts",
-        { title: "My first post", content: "Hello there" },
+        { title: "My first post", content: "Hello there", category: "books" },
         { cookie: alice.cookie },
       ),
       {},
@@ -52,6 +56,7 @@ describe("POST /api/posts", () => {
     expect(body.post).toMatchObject({
       title: "My first post",
       content: "Hello there",
+      category: "books",
       author: { id: alice.user.id, name: "Alice" },
     });
     expect(body.post.slug).toMatch(/^my-first-post-[0-9a-f]{8}$/);
@@ -62,6 +67,7 @@ describe("POST /api/posts", () => {
     const created = await publish(alice, {
       title: "Sneaky",
       content: "Body",
+      category: "tech",
       authorId: bob.user.id,
     });
 
@@ -86,7 +92,27 @@ describe("POST /api/posts", () => {
 
     expect(response.status).toBe(400);
     const { error } = await response.json();
-    expect(Object.keys(error.fields).sort()).toEqual(["content", "title"]);
+    expect(Object.keys(error.fields).sort()).toEqual([
+      "category",
+      "content",
+      "title",
+    ]);
+    expect(error.fields.category).toEqual(["Choose a category"]);
+  });
+
+  it("rejects a category that isn't on the list", async () => {
+    const response = await createPost(
+      post(
+        "/api/posts",
+        { title: "Hello", content: "Body", category: "sports" },
+        { cookie: alice.cookie },
+      ),
+      {},
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toHaveProperty("category");
+    expect(await db.post.count()).toBe(0);
   });
 });
 
@@ -125,7 +151,7 @@ describe("GET /api/posts", () => {
 
   it("pages through posts with a cursor", async () => {
     for (const title of ["One", "Two", "Three"]) {
-      await publish(alice, { title, content: "Body" });
+      await publish(alice, { title, content: "Body", category: "tech" });
     }
 
     const first = await (await listPosts(get("/api/posts?limit=2"), {})).json();
@@ -136,6 +162,35 @@ describe("GET /api/posts", () => {
     expect(first.posts).toHaveLength(2);
     expect(second.posts).toHaveLength(1);
     expect(second.nextCursor).toBeNull();
+  });
+
+  it("lists one category's posts when asked", async () => {
+    await publish(alice, {
+      title: "Coffee",
+      content: "Body",
+      category: "food",
+    });
+    await publish(alice, { title: "Code", content: "Body", category: "tech" });
+    await publish(alice, { title: "Tea", content: "Body", category: "food" });
+
+    const { posts } = await (
+      await listPosts(get("/api/posts?category=food"), {})
+    ).json();
+
+    expect(posts.map((p: { title: string }) => p.title)).toEqual([
+      "Tea",
+      "Coffee",
+    ]);
+    expect(posts[0].category).toBe("food");
+  });
+
+  it("returns 400 for a category that doesn't exist", async () => {
+    const response = await listPosts(get("/api/posts?category=sports"), {});
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.category).toEqual([
+      "Unknown category",
+    ]);
   });
 
   it("returns 400 for an invalid limit", async () => {
@@ -168,6 +223,25 @@ describe("GET /api/posts/:id", () => {
 });
 
 describe("PATCH /api/posts/:id", () => {
+  it("moves a post to another category", async () => {
+    const created = await publish(alice);
+
+    const response = await PATCH(
+      patch(
+        `/api/posts/${created.id}`,
+        { category: "travel" },
+        { cookie: alice.cookie },
+      ),
+      byId(created.id),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).post).toMatchObject({
+      category: "travel",
+      title: created.title,
+    });
+  });
+
   it("lets the author change the title without changing the URL", async () => {
     const created = await publish(alice);
 

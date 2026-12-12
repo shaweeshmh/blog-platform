@@ -16,6 +16,7 @@ const postSelect = {
   title: true,
   slug: true,
   content: true,
+  category: true,
   createdAt: true,
   updatedAt: true,
   author: { select: { id: true, name: true } },
@@ -28,10 +29,11 @@ const listSelect = {
   _count: { select: { likes: true, comments: true } },
 } satisfies Prisma.PostSelect;
 
-export async function listPosts({ cursor, limit }: ListPostsQuery) {
+export async function listPosts({ cursor, limit, category }: ListPostsQuery) {
   // One extra row tells us whether there is another page without a COUNT.
   const rows = await db.post.findMany({
     select: listSelect,
+    where: category ? { category } : undefined,
     // id breaks ties between posts created in the same millisecond, so the
     // order is stable and no post is skipped or repeated between pages.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

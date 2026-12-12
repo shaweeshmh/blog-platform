@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CommentCount } from "@/features/comments/comment-count";
 import { LikeCount } from "@/features/likes/like-count";
+import { CategoryLink } from "./category-link";
 import { PostMeta } from "./post-meta";
 import type { PostSummary } from "./types";
 
@@ -31,6 +32,8 @@ export function PostCard({ post }: { post: PostSummary }) {
         {post.excerpt}
       </p>
       <div className="mt-4 flex items-center gap-5">
+        {/* Above the stretched title link, so it can be clicked too. */}
+        <CategoryLink category={post.category} className="relative z-10" />
         <LikeCount postId={post.id} count={post.likeCount} />
         <CommentCount postId={post.id} count={post.commentCount} />
       </div>

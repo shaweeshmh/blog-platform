@@ -27,6 +27,15 @@ describe("PostList", () => {
     expect(screen.getByText("Alice")).toBeInTheDocument();
   });
 
+  it("links each post's category to that category's page", () => {
+    renderList([makeSummary(1)], null);
+
+    expect(screen.getByRole("link", { name: "Tech" })).toHaveAttribute(
+      "href",
+      "/categories/tech",
+    );
+  });
+
   it("shows how long each post takes to read", () => {
     renderList([{ ...makeSummary(1), readingTime: 4 }], null);
 
@@ -96,6 +105,41 @@ describe("PostList", () => {
       screen.getByRole("heading", { name: "No posts yet" }),
     ).toBeInTheDocument();
     expect(loadMoreButton()).not.toBeInTheDocument();
+  });
+
+  it("offers to write the first post in an empty category", () => {
+    renderWithStore(
+      <PostList initialPosts={[]} initialCursor={null} category="travel" />,
+    );
+
+    expect(screen.getByText(/published in Travel so far/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
+      "href",
+      "/posts/new",
+    );
+  });
+
+  it("loads a category's next page from that category", async () => {
+    const fetchMock = mockFetch(
+      Response.json({ posts: [makeSummary(2)], nextCursor: null }),
+    );
+    const { user } = renderWithStore(
+      <PostList
+        initialPosts={[makeSummary(1)]}
+        initialCursor="post_1"
+        category="tech"
+      />,
+    );
+
+    await user.click(loadMoreButton()!);
+
+    expect(
+      await screen.findByRole("link", { name: "Post 2" }),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/posts?cursor=post_1&category=tech",
+      expect.anything(),
+    );
   });
 
   it("loads the next page and hides the button after the last one", async () => {

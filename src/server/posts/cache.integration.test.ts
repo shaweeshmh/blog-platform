@@ -25,7 +25,11 @@ describe("getLatestPosts", () => {
   it("returns the first page and tags it so a post change can clear it", async () => {
     const author = await createAuthor();
     for (let i = 1; i <= 11; i++) {
-      await createPost(author.id, { title: `Post ${i}`, content: "Body" });
+      await createPost(author.id, {
+        category: "tech",
+        title: `Post ${i}`,
+        content: "Body",
+      });
     }
 
     const { posts, nextCursor } = await getLatestPosts();
@@ -36,10 +40,32 @@ describe("getLatestPosts", () => {
   });
 });
 
+describe("getLatestPosts for a category", () => {
+  it("lists only that category, under the same tag as the full list", async () => {
+    const author = await createAuthor();
+    await createPost(author.id, {
+      title: "Coffee",
+      content: "Body",
+      category: "food",
+    });
+    await createPost(author.id, {
+      title: "Code",
+      content: "Body",
+      category: "tech",
+    });
+
+    const { posts } = await getLatestPosts("food");
+
+    expect(posts.map((post) => post.title)).toEqual(["Coffee"]);
+    expect(cacheTag).toHaveBeenCalledWith("posts");
+  });
+});
+
 describe("getPublishedPost", () => {
   it("finds a post by its slug and tags it with that slug", async () => {
     const author = await createAuthor();
     const created = await createPost(author.id, {
+      category: "tech",
       title: "Hello",
       content: "Body",
     });
@@ -59,6 +85,7 @@ describe("getPostComments", () => {
   it("returns the first page of a post's comments, tagged with the post's id", async () => {
     const author = await createAuthor();
     const post = await createPost(author.id, {
+      category: "tech",
       title: "Hello",
       content: "Body",
     });

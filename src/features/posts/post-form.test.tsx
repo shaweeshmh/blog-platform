@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const existing = makePost(1);
 const title = () => screen.getByLabelText("Title");
 const content = () => screen.getByLabelText("Content");
+const category = (name: string) => screen.getByRole("radio", { name });
 
 describe("writing a new post", () => {
   it("shows what's missing without calling the API", async () => {
@@ -28,6 +29,9 @@ describe("writing a new post", () => {
 
     expect(title()).toHaveAccessibleDescription("Title is required");
     expect(content()).toHaveAccessibleDescription(/^Content is required/);
+    expect(
+      screen.getByRole("group", { name: "Category" }),
+    ).toHaveAccessibleDescription("Choose a category");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -38,6 +42,7 @@ describe("writing a new post", () => {
     const { user, store } = renderWithStore(<PostForm />);
 
     await user.type(title(), "  Post 1 ");
+    await user.click(category("Books"));
     await user.type(content(), "Content of post 1");
     await user.click(screen.getByRole("button", { name: "Publish" }));
 
@@ -45,12 +50,16 @@ describe("writing a new post", () => {
       "/api/posts",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ title: "Post 1", content: "Content of post 1" }),
+        body: JSON.stringify({
+          title: "Post 1",
+          content: "Content of post 1",
+          category: "books",
+        }),
       }),
     );
     expect(router.replace).toHaveBeenCalledWith(`/posts/${existing.slug}`);
     expect(router.refresh).toHaveBeenCalled();
-    expect(selectFeed(store.getState())).toHaveLength(1);
+    expect(selectFeed(store.getState(), "all")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Publishing" })).toBeDisabled();
   });
 
@@ -59,6 +68,7 @@ describe("writing a new post", () => {
     const { user } = renderWithStore(<PostForm />);
 
     await user.type(title(), "Draft");
+    await user.click(category("Life"));
     await user.type(content(), "Some text");
     await user.click(screen.getByRole("button", { name: "Publish" }));
 
@@ -107,6 +117,7 @@ describe("editing a post", () => {
     ).toBeInTheDocument();
 
     expect(content()).toHaveValue(existing.content);
+    expect(category("Tech")).toBeChecked();
     await user.clear(title());
     await user.type(title(), "Better title");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -119,6 +130,23 @@ describe("editing a post", () => {
       }),
     );
     expect(router.replace).toHaveBeenCalledWith(`/posts/${existing.slug}`);
+  });
+
+  it("moves the post to another category", async () => {
+    const fetchMock = mockFetch(
+      Response.json({ post: { ...existing, category: "travel" } }),
+    );
+    const { user } = renderWithStore(<PostForm post={existing} />);
+
+    await user.click(category("Travel"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/posts/${existing.id}`,
+      expect.objectContaining({
+        body: JSON.stringify({ category: "travel" }),
+      }),
+    );
   });
 
   it("goes back to the post without a request when nothing changed", async () => {
@@ -189,11 +217,13 @@ describe("coming back to the form", () => {
     const { user, leaveAndComeBack } = renderHideable();
 
     await user.type(title(), "Post 1");
+    await user.click(category("Travel"));
     await user.type(content(), "Content of post 1");
     await user.click(screen.getByRole("button", { name: "Publish" }));
     leaveAndComeBack();
 
     expect(title()).toHaveValue("");
+    expect(category("Travel")).not.toBeChecked();
     expect(content()).toHaveValue("");
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
