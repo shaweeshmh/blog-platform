@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { loginSchema, registerSchema } from "./auth";
 
 const valid = {
@@ -13,13 +14,20 @@ function fieldErrors(result: { success: boolean; error?: unknown }) {
   return Object.fromEntries(issues.map((issue) => [issue.path[0], true]));
 }
 
+async function registerErrors(input: Record<string, unknown>) {
+  const result = await registerSchema.safeParseAsync(input);
+  return result.success ? {} : z.flattenError(result.error).fieldErrors;
+}
+
+const tooEasy = (reason: string) => `${reason} Add another word or two.`;
+
 describe("registerSchema", () => {
-  it("accepts a valid registration", () => {
-    expect(registerSchema.safeParse(valid).success).toBe(true);
+  it("accepts a valid registration", async () => {
+    expect(await registerErrors(valid)).toEqual({});
   });
 
-  it("normalises the email so the same address can't register twice", () => {
-    const result = registerSchema.parse({
+  it("normalises the email so the same address can't register twice", async () => {
+    const result = await registerSchema.parseAsync({
       ...valid,
       email: "  Alice@Example.COM ",
     });
@@ -27,43 +35,87 @@ describe("registerSchema", () => {
     expect(result.email).toBe("alice@example.com");
   });
 
-  it("trims the name and rejects one that is only spaces", () => {
-    expect(registerSchema.parse({ ...valid, name: "  Bob  " }).name).toBe(
-      "Bob",
+  it("trims the name and rejects one that is only spaces", async () => {
+    const result = await registerSchema.parseAsync({
+      ...valid,
+      name: "  Bob  ",
+    });
+
+    expect(result.name).toBe("Bob");
+    expect(await registerErrors({ ...valid, name: "   " })).toHaveProperty(
+      "name",
     );
-    expect(
-      fieldErrors(registerSchema.safeParse({ ...valid, name: "   " })),
-    ).toHaveProperty("name");
   });
 
   it.each(["not-an-email", "a@", "@example.com", ""])(
     "rejects the email %j",
-    (email) => {
-      expect(
-        fieldErrors(registerSchema.safeParse({ ...valid, email })),
-      ).toHaveProperty("email");
+    async (email) => {
+      expect(await registerErrors({ ...valid, email })).toHaveProperty("email");
     },
   );
 
-  it("requires at least 8 characters", () => {
-    expect(
-      fieldErrors(registerSchema.safeParse({ ...valid, password: "short" })),
-    ).toHaveProperty("password");
+  it("requires at least 8 characters", async () => {
+    expect(await registerErrors({ ...valid, password: "short" })).toEqual({
+      password: ["Password must be at least 8 characters"],
+    });
   });
 
-  it("measures the password limit in bytes, not characters", () => {
-    const ascii72 = "a".repeat(72);
+  it("measures the password limit in bytes, not characters", async () => {
+    const ascii72 = "purple tea kettle ".repeat(4);
     const emoji = "😀".repeat(19); // 19 characters, 76 bytes
 
+    expect(await registerErrors({ ...valid, password: ascii72 })).toEqual({});
+    for (const password of [`${ascii72}x`, emoji]) {
+      expect(await registerErrors({ ...valid, password })).toEqual({
+        password: ["Password is too long"],
+      });
+    }
+  });
+
+  it.each([
+    ["password123", "This is a commonly used password."],
+    ["qwertyuiop", "This is a commonly used password."],
+    ["Jordan2026!", "This is too close to a commonly used password."],
+    ["abcdefghij", 'Sequences like "abc" or "123" are easy to guess.'],
+    ["kx9#mQ2v", "This password is too easy to guess."],
+  ])("rejects %s, which is easy to guess", async (password, reason) => {
+    expect(await registerErrors({ ...valid, password })).toEqual({
+      password: [tooEasy(reason)],
+    });
+  });
+
+  it.each([
+    ["the first name", "layla2026"],
+    ["the last name", "Haddad1990"],
+    ["the email", "l.haddad.writes"],
+    ["the site's name", "myblogplatform"],
+  ])("rejects a password built on %s", async (_, password) => {
+    const errors = await registerErrors({
+      name: "Layla Haddad",
+      email: "l.haddad.writes@example.com",
+      password,
+    });
+
+    expect(errors).toEqual({
+      password: [
+        tooEasy("Leave out your name, your email and the site's name."),
+      ],
+    });
+  });
+
+  it("doesn't ask for numbers, symbols or capitals", async () => {
     expect(
-      registerSchema.safeParse({ ...valid, password: ascii72 }).success,
-    ).toBe(true);
+      await registerErrors({ ...valid, password: "purple tea kettle" }),
+    ).toEqual({});
+  });
+
+  it("checks the password even when another field is wrong", async () => {
     expect(
-      registerSchema.safeParse({ ...valid, password: "a".repeat(73) }).success,
-    ).toBe(false);
-    expect(
-      registerSchema.safeParse({ ...valid, password: emoji }).success,
-    ).toBe(false);
+      await registerErrors({ ...valid, name: "", password: "password123" }),
+    ).toEqual({
+      name: ["Name is required"],
+      password: [tooEasy("This is a commonly used password.")],
+    });
   });
 });
 

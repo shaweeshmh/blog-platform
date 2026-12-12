@@ -73,6 +73,19 @@ describe("POST /api/auth/register", () => {
     ]);
   });
 
+  it("returns 400 when the password is easy to guess", async () => {
+    const response = await register(
+      post("/api/auth/register", { ...alice, password: "password123" }),
+      {},
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toEqual({
+      password: ["This is a commonly used password. Add another word or two."],
+    });
+    expect(await db.user.count()).toBe(0);
+  });
+
   it("returns 415 when the body isn't sent as JSON", async () => {
     const request = new NextRequest("http://localhost/api/auth/register", {
       method: "POST",

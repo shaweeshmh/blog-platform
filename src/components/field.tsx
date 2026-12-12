@@ -29,7 +29,7 @@ type FieldProps = {
   /** Keeps the label for screen readers only, when the page already makes
    * clear what the field is for. */
   hideLabel?: boolean;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   children: (control: ControlProps) => ReactNode;
 };

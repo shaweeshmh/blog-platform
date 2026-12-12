@@ -17,6 +17,7 @@ How it's built and why: [System design](docs/system-design.md). The pipeline at 
 - **Serverless:** on Vercel, every API route runs as a serverless function (see [Deployment](#deployment)).
 - **Comments and likes** on every post, with their counts and the reading time on the home page (see [Pages](#pages)).
 - **Categories:** every post is filed under one category, and each category has its own page (see [Pages](#pages)).
+- **Password strength:** sign-up rejects passwords that are easy to guess and shows a strength bar while you type (see [Security](docs/system-design.md#8-validation-errors-and-security)).
 - **Docker:** one command runs the whole app, database included (see [Running with Docker](#running-with-docker)).
 
 ## Stack

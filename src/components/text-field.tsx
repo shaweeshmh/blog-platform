@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import { type ControlLook, controlClasses, Field } from "./field";
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -6,7 +6,7 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   hideLabel?: boolean;
   look?: ControlLook;
   name: string;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
 };
 
