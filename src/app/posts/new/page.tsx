@@ -11,15 +11,11 @@ export const metadata: Metadata = {
 
 export default function NewPostPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">New post</h1>
-      <div className="mt-8">
-        {/* Only the part that checks the session waits for the request. The
-            heading is sent straight away. */}
-        <Suspense fallback={<PostFormSkeleton />}>
-          <NewPostForm />
-        </Suspense>
-      </div>
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16">
+      {/* The form brings its own heading, in the bar with Publish. */}
+      <Suspense fallback={<PostFormSkeleton />}>
+        <NewPostForm />
+      </Suspense>
     </main>
   );
 }

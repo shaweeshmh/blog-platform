@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 import { buttonClasses } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 import { FormAlert } from "@/components/form-alert";
+import { BlankPageIllustration } from "@/components/illustrations";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { PostCard } from "./post-card";
 import { PostListSkeleton } from "./post-list-skeleton";
@@ -43,14 +45,21 @@ export function PostList({ initialPosts, initialCursor }: PostListProps) {
   const hasMore = loaded ? hasMorePosts : initialCursor !== null;
 
   if (posts.length === 0) {
+    // No button here: the welcome block right above already has one.
     return (
-      <p className="mt-6 text-zinc-600 dark:text-zinc-400">No posts yet.</p>
+      <EmptyState
+        illustration={<BlankPageIllustration />}
+        heading="h3"
+        title="No posts yet"
+      >
+        Nothing has been published so far. Be the first to write something.
+      </EmptyState>
     );
   }
 
   return (
-    <div className="mt-4">
-      <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <div className="mt-2">
+      <div className="divide-y divide-line">
         {posts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}
@@ -70,7 +79,7 @@ export function PostList({ initialPosts, initialCursor }: PostListProps) {
           type="button"
           onClick={() => dispatch(fetchMorePosts())}
           aria-disabled={loading}
-          className={`${buttonClasses("secondary")} mt-6 w-full aria-disabled:opacity-60`}
+          className={`${buttonClasses("secondary")} mt-4 w-full aria-disabled:opacity-60`}
         >
           Load more
         </button>

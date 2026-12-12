@@ -24,7 +24,7 @@ describe("PostList", () => {
       "href",
       "/posts/post-1-1a2b3c4d",
     );
-    expect(screen.getByText("Alice ·", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Alice")).toBeInTheDocument();
   });
 
   it("shows how long each post takes to read", () => {
@@ -92,7 +92,9 @@ describe("PostList", () => {
   it("says so when there are no posts", () => {
     renderList([], null);
 
-    expect(screen.getByText("No posts yet.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "No posts yet" }),
+    ).toBeInTheDocument();
     expect(loadMoreButton()).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CommentCount } from "@/features/comments/comment-count";
 import { CommentSection } from "@/features/comments/comment-section";
 import { LikeButton } from "@/features/likes/like-button";
 import { PostActions } from "@/features/posts/post-actions";
@@ -30,10 +31,26 @@ export default async function PostPage(props: Props) {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <article>
+      <Link
+        href="/"
+        className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm font-bold text-muted transition-colors hover:text-fg"
+      >
+        <svg aria-hidden viewBox="0 0 20 20" className="size-4">
+          <path
+            d="M12.5 15 7.5 10l5-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        Back to all posts
+      </Link>
+      <article className="mt-6">
         <h1
           dir="auto"
-          className="text-3xl font-semibold tracking-tight wrap-break-word sm:text-4xl"
+          className="text-3xl/tight font-extrabold tracking-tight wrap-break-word sm:text-4xl/tight"
         >
           {post.title}
         </h1>
@@ -41,28 +58,29 @@ export default async function PostPage(props: Props) {
           author={post.author.name}
           createdAt={post.createdAt}
           readingTime={readingTime(post.content)}
-          className="mt-3"
+          className="mt-6"
         />
-        <PostActions
-          post={{ id: post.id, slug: post.slug, authorId: post.author.id }}
-        />
-        <div className="mt-8">
+        {/* Likes, comments and the author's menu sit in one bar under the
+            byline, so they're seen before the reader scrolls. */}
+        <div className="mt-6 flex min-h-13 items-center justify-between gap-4 border-y border-line py-2">
+          <div className="flex items-center gap-4">
+            <LikeButton post={{ id: post.id, slug: post.slug }} />
+            <a href="#comments" className="underline-offset-4 hover:underline">
+              <CommentCount postId={post.id} count={comments.total} labelled />
+            </a>
+          </div>
+          <PostActions
+            post={{ id: post.id, slug: post.slug, authorId: post.author.id }}
+          />
+        </div>
+        <div className="mt-10">
           <PostBody content={post.content} />
         </div>
-        <footer className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <LikeButton post={{ id: post.id, slug: post.slug }} />
-        </footer>
       </article>
       <CommentSection
         post={{ id: post.id, slug: post.slug, authorId: post.author.id }}
         initialPage={comments}
       />
-      <Link
-        href="/"
-        className="mt-12 inline-block text-sm text-zinc-600 hover:underline dark:text-zinc-400"
-      >
-        &larr; All posts
-      </Link>
     </main>
   );
 }

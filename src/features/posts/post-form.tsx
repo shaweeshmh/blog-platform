@@ -12,6 +12,7 @@ import {
 } from "react";
 import { buttonClasses } from "@/components/button";
 import { FormAlert } from "@/components/form-alert";
+import { BusyLabel } from "@/components/spinner";
 import { TextField } from "@/components/text-field";
 import { TextareaField } from "@/components/textarea-field";
 import { firstFieldErrors } from "@/lib/form-errors";
@@ -47,7 +48,7 @@ export function PostForm({ post }: PostFormProps) {
 
   // Next keeps this page mounted but hidden after the user leaves it, so Back
   // can show an unsaved draft as it was. Once the post is saved, though, the
-  // next visit should get a fresh form, not the sent one stuck on "Saving…".
+  // next visit should get a fresh form, not the sent one stuck on "Saving".
   useLayoutEffect(() => {
     const form = formRef.current;
     return () => {
@@ -60,8 +61,8 @@ export function PostForm({ post }: PostFormProps) {
   }, []);
 
   const label = post
-    ? { idle: "Save changes", busy: "Saving…" }
-    : { idle: "Publish", busy: "Publishing…" };
+    ? { idle: "Save changes", busy: "Saving" }
+    : { idle: "Publish", busy: "Publishing" };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,35 +108,53 @@ export function PostForm({ post }: PostFormProps) {
       onChange={() => setDirty(true)}
       noValidate
     >
-      <fieldset disabled={submitting} className="space-y-5">
-        {formError && <FormAlert>{formError}</FormAlert>}
-        <TextField
-          label="Title"
-          name="title"
-          defaultValue={post?.title}
-          dir="auto"
-          required
-          error={fieldErrors.title}
-        />
-        <TextareaField
-          label="Content"
-          name="content"
-          defaultValue={post?.content}
-          hint="Plain text. Leave a blank line between paragraphs."
-          dir="auto"
-          required
-          error={fieldErrors.content}
-        />
-        <div className="flex items-center gap-2">
-          <button type="submit" className={buttonClasses()}>
-            {submitting ? label.busy : label.idle}
-          </button>
-          <Link
-            href={post ? `/posts/${post.slug}` : "/"}
-            className={buttonClasses("ghost")}
-          >
-            Cancel
-          </Link>
+      <fieldset disabled={submitting}>
+        {/* A slim bar with Publish that stays in view, then the title and
+            the story straight on the page, so writing looks like reading. */}
+        <div className="sticky top-16 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-line bg-page/90 px-4 py-3 backdrop-blur">
+          <h1 className="text-sm font-bold text-muted">
+            {post ? "Edit post" : "New post"}
+          </h1>
+          <div className="flex items-center gap-1">
+            <Link
+              href={post ? `/posts/${post.slug}` : "/"}
+              className={buttonClasses("ghost")}
+            >
+              Cancel
+            </Link>
+            <button type="submit" className={buttonClasses()}>
+              {submitting ? <BusyLabel>{label.busy}</BusyLabel> : label.idle}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-10 space-y-6">
+          {formError && <FormAlert>{formError}</FormAlert>}
+          <TextField
+            label="Title"
+            hideLabel
+            look="bare"
+            placeholder="Title"
+            name="title"
+            defaultValue={post?.title}
+            dir="auto"
+            required
+            error={fieldErrors.title}
+            className="text-3xl/tight font-extrabold tracking-tight sm:text-4xl/tight"
+          />
+          <TextareaField
+            label="Content"
+            hideLabel
+            look="bare"
+            placeholder="Tell your story…"
+            name="content"
+            defaultValue={post?.content}
+            hint="Plain text. Leave a blank line between paragraphs."
+            dir="auto"
+            required
+            error={fieldErrors.content}
+            className="field-sizing-content min-h-48 resize-none text-lg/8"
+          />
         </div>
       </fieldset>
     </form>

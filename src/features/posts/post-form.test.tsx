@@ -51,7 +51,7 @@ describe("writing a new post", () => {
     expect(router.replace).toHaveBeenCalledWith(`/posts/${existing.slug}`);
     expect(router.refresh).toHaveBeenCalled();
     expect(selectFeed(store.getState())).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Publishing…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publishing" })).toBeDisabled();
   });
 
   it("tells a writer who was signed out how to save without losing the text", async () => {
@@ -82,9 +82,12 @@ describe("writing a new post", () => {
     expect(closeTab()).toBe(true);
   });
 
-  it("cancels back to the home page", () => {
+  it("is headed New post and cancels back to the home page", () => {
     renderWithStore(<PostForm />);
 
+    expect(
+      screen.getByRole("heading", { name: "New post" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
       "href",
       "/",
@@ -98,6 +101,10 @@ describe("editing a post", () => {
       Response.json({ post: { ...existing, title: "Better title" } }),
     );
     const { user } = renderWithStore(<PostForm post={existing} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Edit post" }),
+    ).toBeInTheDocument();
 
     expect(content()).toHaveValue(existing.content);
     await user.clear(title());

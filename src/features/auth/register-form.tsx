@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { buttonClasses } from "@/components/button";
 import { FormAlert } from "@/components/form-alert";
+import { BusyLabel } from "@/components/spinner";
 import { TextField } from "@/components/text-field";
 import { firstFieldErrors } from "@/lib/form-errors";
 import { safeRedirectPath } from "@/lib/safe-redirect";
@@ -84,7 +85,11 @@ export function RegisterForm() {
         disabled={submitting}
         className={`${buttonClasses()} w-full`}
       >
-        {submitting ? "Creating account…" : "Create account"}
+        {submitting ? (
+          <BusyLabel>Creating account</BusyLabel>
+        ) : (
+          "Create account"
+        )}
       </button>
     </form>
   );

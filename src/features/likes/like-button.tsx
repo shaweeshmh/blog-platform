@@ -12,7 +12,7 @@ import { LikeButtonSkeleton } from "./like-button-skeleton";
 import { fetchLikes, selectPostLikes, toggleLike } from "./likes-slice";
 
 const heartClasses =
-  "inline-flex size-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-600 aria-pressed:text-red-600 dark:text-zinc-400 dark:hover:bg-red-950 dark:aria-pressed:text-red-500";
+  "inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-love/10 hover:text-love aria-pressed:text-love";
 
 type LikeButtonProps = { post: { id: string; slug: string } };
 
@@ -33,14 +33,14 @@ export function LikeButton({ post }: LikeButtonProps) {
 
   if (!likes?.loaded) {
     return likes?.error ? (
-      <p className="text-sm text-zinc-500">{likes.error}</p>
+      <p className="text-sm text-muted">{likes.error}</p>
     ) : (
       <LikeButtonSkeleton />
     );
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="-ml-2 flex flex-wrap items-center gap-1">
       {user ? (
         <button
           type="button"
@@ -62,11 +62,11 @@ export function LikeButton({ post }: LikeButtonProps) {
           <span className="sr-only">Log in to like this post</span>
         </Link>
       )}
-      <span className="text-sm text-zinc-600 tabular-nums dark:text-zinc-400">
+      <span className="text-sm text-muted tabular-nums">
         {likes.count} {likes.count === 1 ? "like" : "likes"}
       </span>
       {likes.error && (
-        <p role="alert" className="w-full text-sm text-red-600">
+        <p role="alert" className="w-full text-sm text-danger">
           {likes.error}
         </p>
       )}
