@@ -2,7 +2,7 @@
 
 A full-stack blogging platform built with Next.js, Prisma and PostgreSQL.
 
-Work in progress: accounts, posts (reading, writing, editing, deleting) and likes all work. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
+Work in progress: accounts, posts (reading, writing, editing, deleting), likes and comments all work. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
 
 ## Stack
 
@@ -33,14 +33,14 @@ The app runs at http://localhost:3000. `GET /api/health` returns `{ "status": "o
 
 ## Pages
 
-| Path                 | Description                                                       |
-| -------------------- | ----------------------------------------------------------------- |
-| `/`                  | Latest posts, 10 at a time, with "Load more"                      |
-| `/posts/[slug]`      | A single post and its likes. Its author also sees Edit and Delete |
-| `/posts/new`         | Write a post. Signed-out visitors are sent to log in first        |
-| `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page      |
-| `/register`          | Create an account                                                 |
-| `/login`             | Log in. `?next=/some/path` returns there afterwards               |
+| Path                 | Description                                                                     |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `/`                  | Latest posts, 10 at a time, with "Load more"                                    |
+| `/posts/[slug]`      | A single post, its likes and its comments. Its author also sees Edit and Delete |
+| `/posts/new`         | Write a post. Signed-out visitors are sent to log in first                      |
+| `/posts/[slug]/edit` | Edit a post. Anyone but its author gets the "not found" page                    |
+| `/register`          | Create an account                                                               |
+| `/login`             | Log in. `?next=/some/path` returns there afterwards                             |
 
 Posts are plain text: a blank line starts a new paragraph. The editor checks the same rules as the API before sending, sends only the fields that changed when editing, and asks before the tab is closed with unsaved text. Deleting asks for confirmation first.
 
@@ -48,11 +48,15 @@ Hiding Edit and Delete from other users is only for the interface. The API check
 
 Signed-in users can like a post once and take the like back. The heart changes as soon as it's clicked, before the server answers, and changes back with a message if saving fails. Visitors who aren't signed in see the count and a link to log in. Each card on the home page shows its post's like count too.
 
+Signed-in users can comment on a post, in plain text up to 2,000 characters. Comments are listed oldest first, 20 at a time, with Show more for the rest. A comment can be deleted by whoever wrote it and by the author of the post it's on.
+
 ### Caching
 
 Post pages are cached and only rebuilt when a post changes. The post list is prerendered at build time, and each post page is generated on its first visit. When the API creates, edits or deletes a post, the posts service announces the change (`src/server/posts/events.ts`) and a listener clears the cached list and that post's page (`src/server/posts/cache.ts`), so the next visitor sees the change. The service itself doesn't know about caching. Cached pages also refresh hourly, to catch changes made outside the app.
 
 Likes are handled differently. The home page's like counts are part of its cached list, but a like refreshes that list in the background: the next visitor still gets the cached list while a new one is built, and the visitor after them sees the new count. A count that's a moment old is fine, unlike an edited title. Whether you liked a post depends on who's asking, so the post page loads that in the browser, along with the current count, and the cached page stays the same for everyone.
+
+Comments are cached separately from the post, so a new comment doesn't clear the post itself. The first page of comments comes with the cached post page, so it's already in the HTML. Adding or deleting a comment announces the change the same way, and the listener clears that post's comments straight away, not in the background like likes: otherwise someone who reloads right after commenting could get the old list, without their comment.
 
 The browser keeps its own copies of pages it has visited or prefetched, and an API call can't clear them (only Server Actions can). Two things keep an author's own changes visible straight away:
 
@@ -75,25 +79,30 @@ All endpoints accept and return JSON. Errors use one shape:
 }
 ```
 
-| Method | Path                  | Auth   | Description                                                                                     |
-| ------ | --------------------- | ------ | ----------------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register`  | -      | Create an account and sign in. `{ name, email, password }`                                      |
-| POST   | `/api/auth/login`     | -      | Sign in. `{ email, password }`                                                                  |
-| POST   | `/api/auth/logout`    | -      | End the current session                                                                         |
-| GET    | `/api/auth/me`        | -      | The signed-in user, or `{ "user": null }`                                                       |
-| GET    | `/api/posts`          | -      | Newest posts first, with an excerpt and like count. `?limit=` (1-50, default 10) and `?cursor=` |
-| POST   | `/api/posts`          | Yes    | Create a post. `{ title, content }`                                                             |
-| GET    | `/api/posts/:id`      | -      | One post with its full content                                                                  |
-| PATCH  | `/api/posts/:id`      | Author | Edit a post. `{ title?, content? }`                                                             |
-| DELETE | `/api/posts/:id`      | Author | Delete a post                                                                                   |
-| GET    | `/api/posts/:id/like` | -      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                        |
-| PUT    | `/api/posts/:id/like` | Yes    | Like a post. Returns the new `{ count, liked }`                                                 |
-| DELETE | `/api/posts/:id/like` | Yes    | Take the like back. Returns the new `{ count, liked }`                                          |
-| GET    | `/api/health`         | -      | `200` when the database is reachable, `503` when it isn't                                       |
+| Method | Path                      | Auth                   | Description                                                                                     |
+| ------ | ------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register`      | -                      | Create an account and sign in. `{ name, email, password }`                                      |
+| POST   | `/api/auth/login`         | -                      | Sign in. `{ email, password }`                                                                  |
+| POST   | `/api/auth/logout`        | -                      | End the current session                                                                         |
+| GET    | `/api/auth/me`            | -                      | The signed-in user, or `{ "user": null }`                                                       |
+| GET    | `/api/posts`              | -                      | Newest posts first, with an excerpt and like count. `?limit=` (1-50, default 10) and `?cursor=` |
+| POST   | `/api/posts`              | Yes                    | Create a post. `{ title, content }`                                                             |
+| GET    | `/api/posts/:id`          | -                      | One post with its full content                                                                  |
+| PATCH  | `/api/posts/:id`          | Author                 | Edit a post. `{ title?, content? }`                                                             |
+| DELETE | `/api/posts/:id`          | Author                 | Delete a post                                                                                   |
+| GET    | `/api/posts/:id/like`     | -                      | `{ count, liked }`. `liked` is `false` for visitors who aren't signed in                        |
+| PUT    | `/api/posts/:id/like`     | Yes                    | Like a post. Returns the new `{ count, liked }`                                                 |
+| DELETE | `/api/posts/:id/like`     | Yes                    | Take the like back. Returns the new `{ count, liked }`                                          |
+| GET    | `/api/posts/:id/comments` | -                      | Oldest comments first, with their author. `?limit=` (1-50, default 20) and `?cursor=`           |
+| POST   | `/api/posts/:id/comments` | Yes                    | Comment on a post. `{ content }`                                                                |
+| DELETE | `/api/comments/:id`       | Comment or post author | Delete a comment                                                                                |
+| GET    | `/api/health`             | -                      | `200` when the database is reachable, `503` when it isn't                                       |
 
 Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=Lax` cookie.
 
 The post list is paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
+
+Comments are paged the same way. Deleting a comment you can't delete returns `404`, like a comment that doesn't exist.
 
 Liking and unliking are idempotent: sending either twice has the same effect as sending it once. The database allows one like per user per post (the primary key is the pair), so two likes sent at the same moment still count once.
 

@@ -1,7 +1,12 @@
 import { cacheTag, revalidateTag } from "next/cache";
 import { describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
-import { getLatestPosts, getPublishedPost, invalidatePostCache } from "./cache";
+import {
+  getLatestPosts,
+  getPostComments,
+  getPublishedPost,
+  invalidatePostCache,
+} from "./cache";
 import { createPost } from "./service";
 
 vi.mock("next/cache", () => ({
@@ -50,12 +55,44 @@ describe("getPublishedPost", () => {
   });
 });
 
+describe("getPostComments", () => {
+  it("returns the first page of a post's comments, tagged with the post's id", async () => {
+    const author = await createAuthor();
+    const post = await createPost(author.id, {
+      title: "Hello",
+      content: "Body",
+    });
+    await db.comment.createMany({
+      data: Array.from({ length: 21 }, (_, i) => ({
+        content: `Comment ${i + 1}`,
+        postId: post.id,
+        authorId: author.id,
+      })),
+    });
+
+    const { comments, nextCursor } = await getPostComments(post.id);
+
+    expect(comments).toHaveLength(20);
+    expect(nextCursor).not.toBeNull();
+    expect(cacheTag).toHaveBeenCalledWith(`comments:${post.id}`);
+  });
+});
+
 describe("invalidatePostCache", () => {
   it("only marks the list as out of date when likes change", () => {
     invalidatePostCache({ type: "liked", postId: "post_1" });
 
     expect(revalidateTag).toHaveBeenCalledTimes(1);
     expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
+  });
+
+  it("clears only that post's comments, right away, when its comments change", () => {
+    invalidatePostCache({ type: "comment-deleted", postId: "post_1" });
+
+    expect(revalidateTag).toHaveBeenCalledTimes(1);
+    expect(revalidateTag).toHaveBeenCalledWith("comments:post_1", {
+      expire: 0,
+    });
   });
 
   it("clears the list and the changed post right away", () => {
