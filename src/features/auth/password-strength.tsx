@@ -55,9 +55,11 @@ export function PasswordStrength({ password, userInputs }: Props) {
 function useStrengthCheck() {
   const [check, setCheck] = useState<typeof checkPasswordStrength>();
   useEffect(() => {
-    void import("@/lib/password-strength").then((module) =>
-      setCheck(() => module.checkPasswordStrength),
-    );
+    // If the download fails the length hint stays, and submitting the form
+    // reports the problem.
+    import("@/lib/password-strength")
+      .then((module) => setCheck(() => module.checkPasswordStrength))
+      .catch(() => {});
   }, []);
   return check;
 }

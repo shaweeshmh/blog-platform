@@ -6,7 +6,7 @@ Live at **https://blog-platform-five-mocha.vercel.app**
 
 If it doesn't load on mobile data, try Wi-Fi: some mobile networks block `*.vercel.app` addresses.
 
-Accounts, posts (reading, writing, editing, deleting), likes and comments. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
+Accounts, posts (reading, writing, editing, deleting), categories, likes and comments. Every change merged into `main` is tested and deployed automatically (see [Deployment](#deployment)).
 
 How it's built and why: [System design](docs/system-design.md). The pipeline at work, from a failing check to the live site: [CI/CD in action](docs/ci-cd-demo.md).
 
@@ -63,7 +63,7 @@ To run the whole app with only Docker installed, no Node.js:
 docker compose --profile app up --build
 ```
 
-Then open http://localhost:3000. Use `localhost` rather than your computer's network address: the session cookie is marked `Secure`, and browsers only accept that over HTTPS or on `localhost`. Set `APP_PORT` to use another port. `docker compose --profile app down` stops it; the data stays in a Docker volume.
+Then open http://localhost:3000. Set `APP_PORT` to use another port. `docker compose --profile app down` stops it; the data stays in a Docker volume.
 
 This starts three containers: Postgres, a one-off job that applies the migrations, and the app itself, built from the `Dockerfile` as a standalone Next.js server that runs as a non-root user. The app gets its own database, `blog_app`, so it never mixes with the development data. Without `--profile app`, `docker compose up` still starts only the database, for development.
 
@@ -143,7 +143,7 @@ Sessions are stored in the database and identified by an `HttpOnly`, `SameSite=L
 
 A category is one of `tech`, `food`, `travel`, `books` and `life`. Any other value gets a `400`, on the list as well as on a post.
 
-The post list is paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
+Posts and comments are paged with a cursor: each response has a `nextCursor`, and passing it back as `?cursor=` returns the next page (`null` means there are no more). A cursor that isn't one gets a `400`. Editing or deleting someone else's post returns `404`, the same as a post that doesn't exist. A post's URL slug is made from its title when it's created and doesn't change when the title is edited.
 
 Comments are paged the same way. Deleting a comment you can't delete returns `404`, like a comment that doesn't exist.
 

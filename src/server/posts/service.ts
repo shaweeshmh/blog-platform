@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { toPostSummary } from "@/lib/post-summary";
+import { encodeCursor } from "@/lib/schemas/cursor";
 import type {
   CreatePostInput,
   ListPostsQuery,
@@ -33,12 +34,22 @@ export async function listPosts({ cursor, limit, category }: ListPostsQuery) {
   // One extra row tells us whether there is another page without a COUNT.
   const rows = await db.post.findMany({
     select: listSelect,
-    where: category ? { category } : undefined,
+    where: {
+      category,
+      // The posts after the cursor. The lte lets Postgres start reading the
+      // index at the cursor instead of filtering every newer post.
+      ...(cursor && {
+        createdAt: { lte: cursor.createdAt },
+        OR: [
+          { createdAt: { lt: cursor.createdAt } },
+          { id: { lt: cursor.id } },
+        ],
+      }),
+    },
     // id breaks ties between posts created in the same millisecond, so the
     // order is stable and no post is skipped or repeated between pages.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
 
   const hasMore = rows.length > limit;
@@ -52,7 +63,7 @@ export async function listPosts({ cursor, limit, category }: ListPostsQuery) {
         commentCount: _count.comments,
       }),
     ),
-    nextCursor: hasMore ? page[page.length - 1].id : null,
+    nextCursor: hasMore ? encodeCursor(page[page.length - 1]) : null,
   };
 }
 

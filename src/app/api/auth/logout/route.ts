@@ -12,6 +12,6 @@ export const POST = withErrorHandling(async (request) => {
   if (token) await deleteSession(token);
 
   const response = new NextResponse(null, { status: 204 });
-  clearSessionCookie(response);
+  clearSessionCookie(request, response);
   return response;
 });

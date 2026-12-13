@@ -54,25 +54,37 @@ export function getSessionToken(request: NextRequest) {
   return request.cookies.get(SESSION_COOKIE)?.value;
 }
 
-export function setSessionCookie(response: NextResponse, session: Session) {
-  response.cookies.set(SESSION_COOKIE, session.token, {
+function cookieOptions(request: NextRequest) {
+  return {
     // JavaScript in the page can't read it, so an XSS bug can't steal it.
     httpOnly: true,
-    // Only sent over HTTPS in production.
-    secure: process.env.NODE_ENV === "production",
+    // Only sent over HTTPS when the site is served over HTTPS, as it always is
+    // on Vercel. The Docker setup serves plain HTTP, where some browsers would
+    // drop a Secure cookie and signing in would quietly do nothing.
+    secure: request.nextUrl.protocol === "https:",
     // Not sent with requests that other sites trigger, which blocks CSRF.
     sameSite: "lax",
     path: "/",
+  } as const;
+}
+
+export function setSessionCookie(
+  request: NextRequest,
+  response: NextResponse,
+  session: Session,
+) {
+  response.cookies.set(SESSION_COOKIE, session.token, {
+    ...cookieOptions(request),
     expires: session.expiresAt,
   });
 }
 
-export function clearSessionCookie(response: NextResponse) {
+export function clearSessionCookie(
+  request: NextRequest,
+  response: NextResponse,
+) {
   response.cookies.set(SESSION_COOKIE, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+    ...cookieOptions(request),
     maxAge: 0,
   });
 }

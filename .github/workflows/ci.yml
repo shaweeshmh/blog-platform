@@ -34,8 +34,9 @@ jobs:
 
     env:
       TEST_DATABASE_URL: postgresql://blog:blog@localhost:5432/blog_test
-      # The build prerenders the post list, so it reads from a database. It gets
-      # its own empty one, like a fresh deployment, not the test database.
+      # The build prerenders the post lists and the newest posts' pages, so it
+      # reads from a database. It gets its own empty one, like a fresh
+      # deployment, not the test database.
       DATABASE_URL: postgresql://blog:blog@localhost:5432/blog
 
     steps:

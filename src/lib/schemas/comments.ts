@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cursorSchema } from "./cursor";
 
 export const createCommentSchema = z.object({
   content: z
@@ -11,7 +12,7 @@ export const createCommentSchema = z.object({
 export const COMMENTS_PAGE_SIZE = 20;
 
 export const listCommentsQuerySchema = z.object({
-  cursor: z.string().min(1).optional(),
+  cursor: cursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(COMMENTS_PAGE_SIZE),
 });
 

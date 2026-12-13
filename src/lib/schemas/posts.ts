@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATEGORY_SLUGS } from "@/lib/categories";
+import { cursorSchema } from "./cursor";
 
 const title = z
   .string()
@@ -27,7 +28,7 @@ export const updatePostSchema = createPostSchema
 export const POSTS_PAGE_SIZE = 10;
 
 export const listPostsQuerySchema = z.object({
-  cursor: z.string().min(1).optional(),
+  cursor: cursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(POSTS_PAGE_SIZE),
   category: z.enum(CATEGORY_SLUGS, { error: "Unknown category" }).optional(),
 });

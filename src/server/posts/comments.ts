@@ -4,6 +4,7 @@ import type {
   CreateCommentInput,
   ListCommentsQuery,
 } from "@/lib/schemas/comments";
+import { encodeCursor } from "@/lib/schemas/cursor";
 import { NotFoundError } from "@/server/api/errors";
 import { db } from "@/server/db";
 import { notifyPostChange } from "./events";
@@ -31,12 +32,18 @@ export async function listComments(
     select: {
       comments: {
         select: commentSelect,
+        where: cursor && {
+          createdAt: { gte: cursor.createdAt },
+          OR: [
+            { createdAt: { gt: cursor.createdAt } },
+            { id: { gt: cursor.id } },
+          ],
+        },
         // The same order as the index on (postId, createdAt, id). The id
         // breaks ties, so no comment is skipped or repeated between pages.
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         // One extra row tells us whether there is another page.
         take: limit + 1,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       },
       _count: { select: { comments: true } },
     },
@@ -47,7 +54,7 @@ export async function listComments(
   const comments = hasMore ? post.comments.slice(0, limit) : post.comments;
   return {
     comments,
-    nextCursor: hasMore ? comments[comments.length - 1].id : null,
+    nextCursor: hasMore ? encodeCursor(comments[comments.length - 1]) : null,
     total: post._count.comments,
   };
 }

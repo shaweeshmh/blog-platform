@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { Activity } from "react";
 import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
@@ -46,6 +46,7 @@ describe("writing a new post", () => {
     await user.type(content(), "Content of post 1");
     await user.click(screen.getByRole("button", { name: "Publish" }));
 
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/posts",
       expect.objectContaining({
@@ -58,7 +59,6 @@ describe("writing a new post", () => {
       }),
     );
     expect(router.replace).toHaveBeenCalledWith(`/posts/${existing.slug}`);
-    expect(router.refresh).toHaveBeenCalled();
     expect(selectFeed(store.getState(), "all")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Publishing" })).toBeDisabled();
   });
@@ -122,6 +122,9 @@ describe("editing a post", () => {
     await user.type(title(), "Better title");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/posts/${existing.slug}`),
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/posts/${existing.id}`,
       expect.objectContaining({
@@ -129,7 +132,6 @@ describe("editing a post", () => {
         body: JSON.stringify({ title: "Better title" }),
       }),
     );
-    expect(router.replace).toHaveBeenCalledWith(`/posts/${existing.slug}`);
   });
 
   it("moves the post to another category", async () => {

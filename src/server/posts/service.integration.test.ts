@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { cursorSchema } from "@/lib/schemas/cursor";
 import { db } from "@/server/db";
-import { createPost, listPosts } from "./service";
+import { createPost, deletePost, listPosts } from "./service";
+
+// What the API does with ?cursor= before calling the service.
+const after = (nextCursor: string | null) =>
+  nextCursor === null ? undefined : cursorSchema.parse(nextCursor);
 
 function createAuthor(name = "Alice") {
   return db.user.create({
@@ -33,7 +38,7 @@ describe("listPosts", () => {
     const second = await listPosts({
       limit: 2,
       category: "food",
-      cursor: first.nextCursor ?? undefined,
+      cursor: after(first.nextCursor),
     });
 
     expect([...first.posts, ...second.posts].map((post) => post.title)).toEqual(
@@ -56,29 +61,43 @@ describe("listPosts", () => {
     });
 
     const seen: string[] = [];
-    let cursor: string | undefined;
+    let cursor: string | null = null;
     do {
-      const page = await listPosts({ limit: 2, cursor });
+      const page = await listPosts({ limit: 2, cursor: after(cursor) });
       seen.push(...page.posts.map((post) => post.id));
-      cursor = page.nextCursor ?? undefined;
+      cursor = page.nextCursor;
     } while (cursor);
 
     expect(seen).toHaveLength(5);
     expect(new Set(seen).size).toBe(5);
   });
 
-  it("returns an empty page for a cursor that doesn't exist", async () => {
+  it("continues after the post a page ended on, even once it's deleted", async () => {
     const author = await createAuthor();
-    await createPost(author.id, {
-      category: "tech",
-      title: "Hello",
-      content: "Body",
+    for (let i = 0; i < 4; i++) {
+      await db.post.create({
+        data: {
+          title: `Post ${i}`,
+          slug: `post-${i}`,
+          content: "Body",
+          authorId: author.id,
+          createdAt: new Date(Date.UTC(2026, 11, 1, 10, i)),
+        },
+      });
+    }
+
+    const first = await listPosts({ limit: 2 });
+    // Someone else deletes the last post on the page this reader has open.
+    await deletePost(first.posts[1].id, author.id);
+    const second = await listPosts({
+      limit: 2,
+      cursor: after(first.nextCursor),
     });
 
-    expect(await listPosts({ limit: 10, cursor: "missing" })).toEqual({
-      posts: [],
-      nextCursor: null,
-    });
+    expect(second.posts.map((post) => post.title)).toEqual([
+      "Post 1",
+      "Post 0",
+    ]);
   });
 
   it("shortens long content into a one-line excerpt", async () => {

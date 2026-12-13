@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   alice,
@@ -47,6 +47,7 @@ describe("LoginForm", () => {
     await user.type(screen.getByLabelText("Password"), "correct horse");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/login",
       expect.objectContaining({
@@ -57,7 +58,6 @@ describe("LoginForm", () => {
       }),
     );
     expect(selectCurrentUser(store.getState())).toEqual(alice);
-    expect(router.replace).toHaveBeenCalledWith("/");
     expect(screen.getByRole("button", { name: "Logging in" })).toBeDisabled();
   });
 
@@ -73,7 +73,7 @@ describe("LoginForm", () => {
     await user.type(screen.getByLabelText("Password"), "correct horse");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
-    expect(router.replace).toHaveBeenCalledWith(expected);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(expected));
   });
 
   it("shows the API's error and lets the user try again", async () => {

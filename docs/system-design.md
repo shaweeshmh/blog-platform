@@ -122,7 +122,7 @@ Schema changes are Prisma migrations in `prisma/migrations`, applied by the pipe
 
 1. On Vercel the home page and each category's page are prerendered at build time. They read the newest 10 posts (in that category) through a cached function, so visitors are served the stored copy. (The Docker image renders the lists on request instead; see section 9.)
 2. The browser gets the HTML, and the list component hands the posts to Redux, which keeps each list for the whole visit. The posts are stored once and shared by the lists, so an edited post changes everywhere. Each list remembers the oldest post it has loaded, and doesn't show older posts another list brought in until its own pages reach them, so it never skips the posts in between.
-3. "Load more" calls `GET /api/posts?cursor=<id of the last post>`, with `&category=<slug>` on a category's page. A cursor continues after a known row instead of skipping rows with `OFFSET`, so it stays fast at any depth and never repeats a post when new ones are added meanwhile.
+3. "Load more" calls `GET /api/posts?cursor=<cursor>`, with `&category=<slug>` on a category's page. The cursor is the last post's date and id, and the next page is the posts older than that. Unlike skipping rows with `OFFSET`, this stays fast at any depth, never repeats a post when new ones are added meanwhile, and still works if the post the page ended on is deleted.
 4. The pages of the newest 10 posts are prerendered at build time too (`generateStaticParams`). Any other post page is built on its first visit: that reader gets the page's skeleton straight away while the post streams in, and the finished page is stored, so later visitors get it whole from the cache. Either way the stored page includes the first 20 comments and is rebuilt when the post or its comments change. The Docker image and a build with no posts yet list a placeholder slug instead, because Next needs at least one; it shows "not found". The parts that depend on who's looking (whether you liked it, the Edit and Delete buttons) are loaded in the browser, so the cached page is the same for everyone.
 
 ### Signing in
@@ -264,7 +264,7 @@ The Redux store is the opposite case on purpose: `makeStore()` creates a store p
 }
 ```
 
-The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409) and `INTERNAL_ERROR` (500). Database errors are translated: a unique-index violation becomes `409`, an update or delete that matched no row becomes `404`. In the browser, `apiRequest` turns the shape into errors the forms can show, and a failed connection gets its own message.
+The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `UNSUPPORTED_MEDIA_TYPE` (415, for a body that isn't JSON) and `INTERNAL_ERROR` (500). Database errors are translated: a unique-index violation becomes `409`, an update or delete that matched no row becomes `404`. In the browser, `apiRequest` turns the shape into errors the forms can show, and a failed connection gets its own message.
 
 **Edge cases handled**
 
@@ -272,7 +272,7 @@ The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404),
 - Double-clicked or retried likes: the endpoints are idempotent and the primary key allows one like.
 - Editing or deleting someone else's post or comment: `404`, decided by the query itself.
 - A session that expired while the page was open: the request is treated as signed out, and the comment form keeps the text and says what happened.
-- Deleting the comment that "Show more" would continue from: the cursor moves back to the comment before it.
+- The post or comment a page ended on is deleted, in this tab or by someone else: the cursor holds its date and id rather than pointing at the row, so the next page still starts in the right place.
 - A slow session check that answers after the user has already logged in: the older answer is ignored.
 - The `?next=` address after login only accepts paths on this site, so the login page can't be used to send people elsewhere.
 - Old copies of pages in the browser: a post or comment that arrives twice is kept once, and one deleted in this tab doesn't come back.
@@ -282,7 +282,7 @@ The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404),
 - New passwords must be hard to guess, not just long. [zxcvbn](https://github.com/zxcvbn-ts/zxcvbn) estimates how many guesses one would take from common passwords, keyboard patterns, repeats, dates and the user's own name and email, and sign-up needs a score of at least 3 out of 4 (about 10^8 guesses). The form shows a strength bar and what to fix while the password is typed, and the API applies the same check. There are no rules about mixing letters, numbers and symbols, following NIST's current guidance: they push people to predictable passwords like `Password1!`.
 - Passwords are hashed with bcrypt (cost 12), and password hashes are left out of every query by default.
 - Session tokens are 256 random bits, and only their SHA-256 hash is stored, so a leaked sessions table can't be used to log in.
-- The session cookie is `HttpOnly` (scripts can't read it), `SameSite=Lax` (other sites can't send requests with it, which blocks CSRF) and `Secure` in production.
+- The session cookie is `HttpOnly` (scripts can't read it), `SameSite=Lax` (other sites can't send requests with it, which blocks CSRF) and `Secure` whenever the site is served over HTTPS, which on Vercel is always. The Docker setup serves plain HTTP on localhost, where a `Secure` cookie can be dropped, so there it's left off.
 - A wrong email and a wrong password get the same message and take about the same time.
 - Posts and comments are rendered as text, so HTML in them is shown, never run.
 - Secrets live only in Vercel and GitHub settings. `.env` is not committed.
