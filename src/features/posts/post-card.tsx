@@ -23,6 +23,10 @@ export function PostCard({ post }: { post: PostSummary }) {
       >
         <Link
           href={`/posts/${post.slug}`}
+          // Like the category links: the default prefetch skips anything tied
+          // to the slug, so the post would only load after the click. Post
+          // pages are stored once built, so this comes from the CDN.
+          prefetch={true}
           className="transition-colors group-hover:text-brand after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand"
         >
           {post.title}
