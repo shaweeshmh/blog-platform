@@ -11,6 +11,6 @@ export const POST = withErrorHandling(async (request) => {
   const session = await createSession(user.id);
 
   const response = NextResponse.json({ user });
-  setSessionCookie(response, session);
+  setSessionCookie(request, response, session);
   return response;
 });

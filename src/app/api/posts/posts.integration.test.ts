@@ -199,6 +199,15 @@ describe("GET /api/posts", () => {
     expect(response.status).toBe(400);
     expect((await response.json()).error.fields).toHaveProperty("limit");
   });
+
+  it("returns 400 for a cursor that isn't one", async () => {
+    const response = await listPosts(get("/api/posts?cursor=missing"), {});
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.cursor).toEqual([
+      "Invalid cursor",
+    ]);
+  });
 });
 
 describe("GET /api/posts/:id", () => {

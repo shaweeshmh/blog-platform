@@ -196,20 +196,6 @@ describe("deleteComment", () => {
     });
     expect(contentsOf(store)).toEqual(["Comment 1", "Comment 2"]);
   });
-
-  it("starts the next page after the comment before, when the one it started after is deleted", async () => {
-    const store = storeWith([1, 2], "comment_2");
-    const fetchMock = mockFetch(deleted(), Response.json(page([3])));
-
-    await store.dispatch(deleteComment({ postId, id: "comment_2" }));
-    await store.dispatch(fetchMoreComments(postId));
-
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/posts/post_1/comments?cursor=comment_1",
-      expect.anything(),
-    );
-    expect(contentsOf(store)).toEqual(["Comment 1", "Comment 3"]);
-  });
 });
 
 describe("the comment total", () => {

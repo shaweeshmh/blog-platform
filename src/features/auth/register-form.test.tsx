@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { alice, apiError, mockFetch, signedOut } from "@test/fixtures";
 import { renderWithStore } from "@test/render";
@@ -100,8 +100,8 @@ describe("RegisterForm", () => {
     await user.type(screen.getByLabelText("Password"), "correct horse");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
     expect(selectCurrentUser(store.getState())).toEqual(alice);
-    expect(router.replace).toHaveBeenCalledWith("/");
   });
 
   it("shows a taken email under the email field", async () => {

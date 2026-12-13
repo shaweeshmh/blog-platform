@@ -40,9 +40,15 @@ export function RegisterForm() {
     setFormError(undefined);
     setSubmitting(true);
 
-    const result = await registerSchema.safeParseAsync(
-      Object.fromEntries(new FormData(event.currentTarget)),
-    );
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    // The password check downloads its word lists, which can fail offline.
+    const result = await registerSchema.safeParseAsync(values).catch(() => {
+      setFormError(
+        "Can't reach the server. Check your connection and try again.",
+      );
+      setSubmitting(false);
+    });
+    if (!result) return;
     if (!result.success) {
       setFieldErrors(firstFieldErrors(result.error));
       setSubmitting(false);

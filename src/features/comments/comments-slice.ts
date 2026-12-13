@@ -140,13 +140,6 @@ export const commentsSlice = createSlice({
         const { postId, id } = action.meta.arg;
         const thread = state.byPost[postId];
         if (!thread) return;
-        // The next page starts after the comment in nextCursor. Once that
-        // comment is gone the server can't find it, so the page starts after
-        // the one before it instead.
-        if (thread.nextCursor === id) {
-          const index = thread.ids.indexOf(id);
-          thread.nextCursor = index > 0 ? thread.ids[index - 1] : null;
-        }
         commentsAdapter.removeOne(thread, id);
         thread.deletedIds.push(id);
         thread.total -= 1;

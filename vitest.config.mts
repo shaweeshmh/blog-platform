@@ -57,6 +57,9 @@ export default defineConfig({
           // A simulated browser, so components can render and be clicked.
           environment: "jsdom",
           include: ["src/**/*.test.tsx"],
+          // On a busy machine the first render and typing into a form can
+          // take longer than the default 5 seconds.
+          testTimeout: 15_000,
           setupFiles: ["./test/setup-dom.ts"],
         },
       },

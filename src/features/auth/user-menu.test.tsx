@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { mockFetch, signedIn, signedOut } from "@test/fixtures";
 import { renderWithStore } from "@test/render";
@@ -56,13 +56,13 @@ describe("UserMenu", () => {
     await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/logout",
       expect.objectContaining({ method: "POST" }),
     );
     expect(selectCurrentUser(store.getState())).toBeNull();
     expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument();
-    expect(router.push).toHaveBeenCalledWith("/");
   });
 
   it("stays signed in and says so when logging out fails", async () => {

@@ -101,10 +101,15 @@ describe("listPostsQuerySchema", () => {
     expect(listPostsQuerySchema.parse({})).toEqual({ limit: 10 });
   });
 
-  it("reads the limit from a query string value", () => {
-    expect(listPostsQuerySchema.parse({ limit: "5", cursor: "abc" })).toEqual({
+  it("reads the limit and cursor from query string values", () => {
+    expect(
+      listPostsQuerySchema.parse({
+        limit: "5",
+        cursor: "2026-12-01T10:00:00.000Z_post_1",
+      }),
+    ).toEqual({
       limit: 5,
-      cursor: "abc",
+      cursor: { createdAt: new Date("2026-12-01T10:00:00.000Z"), id: "post_1" },
     });
   });
 

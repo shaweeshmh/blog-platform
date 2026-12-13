@@ -109,6 +109,39 @@ describe("GET /api/posts/:id/comments", () => {
     expect([first, second, third].map((page) => page.total)).toEqual([5, 5, 5]);
   });
 
+  it("continues after the comment a page ended on, even once it's deleted", async () => {
+    await db.comment.createMany({
+      data: ["c1", "c2", "c3", "c4"].map((id, i) => ({
+        id,
+        content: id,
+        postId,
+        authorId: bob.user.id,
+        createdAt: new Date(Date.UTC(2026, 11, 12, 10, i)),
+      })),
+    });
+
+    const first = await listComments(postId, "?limit=2");
+    // Bob deletes his comment while Carol has the first page open.
+    expect((await deleteComment("c2", bob)).status).toBe(204);
+    const second = await listComments(
+      postId,
+      `?limit=2&cursor=${first.nextCursor}`,
+    );
+
+    expect(
+      second.comments.map((comment: { id: string }) => comment.id),
+    ).toEqual(["c3", "c4"]);
+  });
+
+  it("returns 400 for a cursor that isn't one", async () => {
+    const response = await GET(get(`${path(postId)}?cursor=c1`), byId(postId));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.cursor).toEqual([
+      "Invalid cursor",
+    ]);
+  });
+
   it("returns an empty list for a post nobody has commented on", async () => {
     expect(await listComments(postId)).toEqual({
       comments: [],

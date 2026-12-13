@@ -43,6 +43,22 @@ describe("POST /api/auth/register", () => {
     expect(header).toMatch(/Path=\//);
   });
 
+  it("marks the cookie Secure only when the site is served over HTTPS", async () => {
+    const overHttps = await register(
+      new NextRequest("https://blog.example/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(alice),
+      }),
+      {},
+    );
+    // The Docker setup serves plain HTTP, where a Secure cookie can be dropped.
+    const overHttp = await login(post("/api/auth/login", alice), {});
+
+    expect(overHttps.headers.get("set-cookie")).toMatch(/; Secure/i);
+    expect(overHttp.headers.get("set-cookie")).not.toMatch(/Secure/i);
+  });
+
   it("returns 409 when the email is taken", async () => {
     await signUp();
 

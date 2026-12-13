@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   alice,
@@ -106,12 +106,12 @@ describe("PostActions", () => {
     await user.click(screen.getByRole("button", { name: "Delete post" }));
     await user.click(screen.getByRole("button", { name: "Yes, delete" }));
 
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/posts/post_1",
       expect.objectContaining({ method: "DELETE" }),
     );
     expect(selectFeed(store.getState(), "all")).toEqual([]);
-    expect(router.replace).toHaveBeenCalledWith("/");
   });
 
   it("says why deleting failed and lets the author try again", async () => {
